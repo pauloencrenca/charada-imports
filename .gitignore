@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.env*
+!.env.example
+!.env.test.example
+*.log
+backups/

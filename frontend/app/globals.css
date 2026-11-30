@@ -1,0 +1,19 @@
+/* CORES PROVISÓRIAS e neutras: a identidade visual real da Charada Imports
+   (logo, paleta, fontes) será aplicada quando os materiais da marca forem fornecidos. */
+:root {
+  --cor-fundo: #ffffff;
+  --cor-texto: #111111;
+  --cor-suave: #666666;
+  --cor-borda: #e2e2e2;
+  --cor-ok: #1a7f37;
+  --cor-erro: #b42318;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--cor-fundo); color: var(--cor-texto); font-family: system-ui, sans-serif; line-height: 1.5; }
+.page { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.1rem; margin-bottom: 12px; }
+.muted { color: var(--cor-suave); margin-bottom: 28px; }
+.card { border: 1px solid var(--cor-borda); border-radius: 12px; padding: 20px; }
+.ok { color: var(--cor-ok); }
+.erro { color: var(--cor-erro); }

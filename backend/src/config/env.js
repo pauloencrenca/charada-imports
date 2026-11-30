@@ -1,0 +1,41 @@
+// Lê e VALIDA as variáveis de ambiente. Se algo estiver errado, o servidor nem inicia
+// (melhor falhar logo do que rodar com configuração errada).
+// Em desenvolvimento/teste os valores vêm do arquivo .env.* (flag --env-file do Node).
+// Em produção vêm das variáveis configuradas na hospedagem: não existe arquivo .env no servidor.
+import { z } from 'zod';
+
+const schema = z.object({
+  APP_ENV: z.enum(['development', 'test', 'production']),
+  PORT: z.coerce.number().int().min(0).max(65535).default(3001), // 0 = porta livre aleatória (usado em testes)
+  DB_HOST: z.string().min(1),
+  DB_PORT: z.coerce.number().int().default(3306),
+  DB_USER: z.string().min(1),
+  DB_PASSWORD: z.string(),
+  DB_NAME: z.string().regex(/^[A-Za-z0-9_]+$/, 'use só letras, números e _'),
+  SITE_URL: z.string().min(1),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+});
+
+const result = schema.safeParse(process.env);
+if (!result.success) {
+  console.error('Configuração inválida (confira seu arquivo .env):');
+  for (const issue of result.error.issues) console.error(`- ${issue.path.join('.')}: ${issue.message}`);
+  process.exit(1);
+}
+
+export const env = result.data;
+
+// Travas de segurança contra misturar ambientes (evita apagar/alterar dados reais por engano)
+if (env.APP_ENV === 'test' && !env.DB_NAME.endsWith('_test')) {
+  console.error('Em APP_ENV=test o DB_NAME deve terminar em _test.');
+  process.exit(1);
+}
+if (env.APP_ENV === 'test' && !['localhost', '127.0.0.1', '::1'].includes(env.DB_HOST)) {
+  console.error('Em APP_ENV=test o banco deve ser local (DB_HOST=localhost ou 127.0.0.1).');
+  process.exit(1);
+}
+if (env.APP_ENV === 'production' && /(_test|_dev)$/.test(env.DB_NAME)) {
+  console.error('Em produção o DB_NAME não pode terminar em _test ou _dev.');
+  process.exit(1);
+}
