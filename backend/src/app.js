@@ -9,6 +9,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import healthRoutes from './modules/health/health.routes.js';
 import catalogRoutes from './modules/catalog/catalog.routes.js';
+import checkoutRoutes from './modules/checkout/checkout.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
@@ -40,6 +41,7 @@ export function createApp() {
 
   // Rotas dos módulos entram aqui nas próximas etapas.
   app.use('/api/catalog', catalogRoutes); // catálogo público (somente leitura)
+  app.use('/api', checkoutRoutes); // carrinho, frete, checkout, pedido e aviso de pagamento
   app.use('/api/admin', adminRoutes); // painel de gestão (exige login)
 
   app.use((req, res) => res.status(404).json({ error: 'Rota não encontrada' }));

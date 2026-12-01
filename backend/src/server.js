@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { db } from './config/db.js';
 import { createLifecycle } from './lifecycle.js';
+import { expireOrders } from './modules/checkout/checkout.service.js';
 
 async function start() {
   // 1) Falhar rápido e com mensagem clara se o MySQL não responde
@@ -21,6 +22,13 @@ async function start() {
   // 2) Abrir a porta
   const server = createApp().listen(env.PORT);
   const lifecycle = createLifecycle({ server, db, logger });
+
+  // Libera a cada minuto o estoque reservado de pedidos cujo prazo de pagamento acabou.
+  const expiry = setInterval(() => {
+    expireOrders().catch((err) => logger.error({ err: { message: err.message } }, 'falha ao expirar pedidos'));
+  }, 60_000);
+  expiry.unref();
+  server.once('close', () => clearInterval(expiry));
 
   server.once('listening', () => {
     logger.info({ port: server.address().port, env: env.APP_ENV }, 'API iniciada');
