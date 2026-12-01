@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getCategories } from '../lib/catalog';
 import Logo from './Logo';
+import InstagramLink from './InstagramLink';
 
 export default async function Footer() {
   const categories = await getCategories().catch(() => []);
@@ -10,6 +11,7 @@ export default async function Footer() {
         <div>
           <Logo small />
           <p>Tênis importados originais, conferidos antes do envio.</p>
+          <InstagramLink withText className="instagram-rodape" />
         </div>
         <nav aria-label="Loja">
           <p className="rodape-titulo">Loja</p>

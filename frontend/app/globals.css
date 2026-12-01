@@ -181,3 +181,9 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .page h2 { font-size: 1.1rem; margin-bottom: 12px; }
 .page .muted { margin-bottom: 28px; }
 .card { border: 1px solid var(--borda); border-radius: var(--raio); padding: 20px; background: var(--branco); }
+
+/* Instagram */
+.instagram { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.instagram-topo { width: 46px; height: 46px; justify-content: center; border: 1px solid var(--borda); border-radius: 999px; background: var(--branco); flex-shrink: 0; }
+.instagram-topo:hover { border-color: var(--tinta); }
+.instagram-rodape { margin-top: 16px; color: var(--papel); font-weight: 600; }

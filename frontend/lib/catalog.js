@@ -37,3 +37,5 @@ export const safeHref = (url) => (/^\/(?!\/)/.test(url) || /^https:\/\//.test(ur
 export const INSTALLMENTS = 3;
 
 export const discountLabel = (p) => `−${Math.round((1 - p.salePriceCents / p.priceCents) * 100)}%`;
+
+export const INSTAGRAM_URL = 'https://www.instagram.com/charadaimportss_/';

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getCategories, INSTALLMENTS } from '../lib/catalog';
 import Logo from './Logo';
+import InstagramLink from './InstagramLink';
 
 export default async function Header() {
   const categories = await getCategories().catch(() => []); // API fora do ar não derruba o site inteiro
@@ -24,6 +25,7 @@ export default async function Header() {
           <input id="q" name="q" type="search" placeholder="Buscar tênis, marca…" minLength={2} maxLength={80} required />
           <button type="submit" className="sr-only">Buscar</button>
         </form>
+        <InstagramLink className="instagram-topo" />
       </div>
     </header>
   );
