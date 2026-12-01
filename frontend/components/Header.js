@@ -7,7 +7,7 @@ export default async function Header() {
   const categories = await getCategories().catch(() => []); // API fora do ar não derruba o site inteiro
   return (
     <header className="topo">
-      <p className="faixa">Envio para todo o Brasil · Pix ou cartão em até {INSTALLMENTS}x sem juros</p>
+      <p className="faixa">Enviamos para todo o Brasil pelos Correios · Pix ou cartão em até {INSTALLMENTS}x sem juros</p>
       <div className="topo-linha conteudo">
         <Logo />
         <nav aria-label="Categorias" className="menu">

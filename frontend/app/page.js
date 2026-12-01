@@ -18,7 +18,7 @@ export default async function Home() {
 
   return (
     <>
-      <h1 className="sr-only">Charada Imports: tênis importados originais</h1>
+      <h1 className="sr-only">Charada Imports: fonte dos tênis</h1>
       {banners.length > 0 && (
         <section aria-label="Destaques da loja" className="banners">
           {banners.map((b, i) => {

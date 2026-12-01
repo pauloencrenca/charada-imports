@@ -38,4 +38,7 @@ export const INSTALLMENTS = 3;
 
 export const discountLabel = (p) => `−${Math.round((1 - p.salePriceCents / p.priceCents) * 100)}%`;
 
+// Do perfil do Instagram da loja.
+export const WHATSAPP_URL = 'https://wa.me/5511996591737';
+export const WHATSAPP_LABEL = '(11) 9 9659-1737';
 export const INSTAGRAM_URL = 'https://www.instagram.com/charadaimportss_/';

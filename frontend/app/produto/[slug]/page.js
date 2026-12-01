@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getProduct, SITE_URL } from '../../../lib/catalog';
 import ProductImage from '../../../components/ProductImage';
 import Price from '../../../components/Price';
-import { discountLabel } from '../../../lib/catalog';
+import { discountLabel, WHATSAPP_URL } from '../../../lib/catalog';
 
 const sizeLabel = (size) => String(size).replace('.', ',');
 
@@ -76,8 +76,8 @@ export default async function Produto({ params }) {
           {!p.available && <p className="erro">Esgotado no momento.</p>}
           <button type="button" className="botao botao-largo" disabled>Compra online em breve</button>
           <ul className="garantias">
-            <li>Produto original, conferido antes do envio</li>
-            <li>Envio para todo o Brasil, frete calculado pelo CEP</li>
+            <li>Enviamos para todo o Brasil pelos Correios</li>
+            <li>Dúvida sobre tamanho? <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Chama no WhatsApp</a></li>
           </ul>
 
           {p.description && (
