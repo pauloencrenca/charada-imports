@@ -19,8 +19,12 @@ export default async function Home() {
     safe(getBrands(), []),
     safe(getCategories(), []),
     safe(getProducts({ destaque: 1, limit: 8 }), null),
-    safe(getProducts({ limit: 8 }), null),
+    safe(getProducts({ limit: 16 }), null),
   ]);
+  // "Acabou de chegar" não repete o que já está em "Destaques"; sem itens distintos, a seção some.
+  const featuredSlugs = new Set(featured?.items.map((p) => p.slug));
+  const newest = (latest?.items ?? []).filter((p) => !featuredSlugs.has(p.slug)).slice(0, 8);
+  const hasProducts = featured?.items.length > 0 || latest?.items.length > 0;
   // Só dados simples vão para o carrossel (componente de navegador).
   const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
 
@@ -83,15 +87,16 @@ export default async function Home() {
             </section>
           )}
 
-          {latest?.items.length > 0 ? (
+          {newest.length > 0 && (
             <section className="secao revelar">
               <div className="secao-titulo">
                 <h2 className="titulo-secao">Acabou de chegar</h2>
                 <Link href="/produtos" className="link-forte">Ver todos →</Link>
               </div>
-              <ProductGrid products={latest.items} />
+              <ProductGrid products={newest} />
             </section>
-          ) : (
+          )}
+          {!hasProducts && (
             <WhatsAppNotice
               title="Novos modelos chegando"
               text="Ainda estamos colocando os tênis no site. Pergunte pelo WhatsApp quais modelos e tamanhos estão disponíveis."
