@@ -256,6 +256,70 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 @supports (animation-timeline: view()) {
   .revelar, .grade .cartao { animation: surgir linear both; animation-timeline: view(); animation-range: entry 0% cover 20%; }
 }
+
+/* ---------- Carrinho, checkout e pedido ---------- */
+.carrinho-topo { position: relative; width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 999px; background: var(--tinta); color: var(--papel); }
+.carrinho-topo:hover { background: #D4D4D4; color: var(--papel); }
+.carrinho-contador { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--sinal); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.pedido-ok { color: var(--ok); font-weight: 600; }
+.pedido-ok a { color: var(--tinta); }
+.titulo-conta { font-size: 0.55em; }
+.compra { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.compra-principal { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.resumo { flex: 1 1 340px; min-width: 0; position: sticky; top: 24px; background: var(--branco); border: 1px solid var(--borda); border-radius: 22px; padding: clamp(20px, 3vw, 28px); display: flex; flex-direction: column; gap: 14px; }
+.resumo-linha { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
+.resumo-divisa { border-top: 1px solid var(--borda); padding-top: 14px; }
+.resumo-total { border-top: 1px solid var(--borda); padding-top: 14px; align-items: baseline; }
+.resumo-total .preco { font-size: 1.6rem; }
+.resumo-nota { font-size: 13px; margin: 0; text-align: center; }
+.resumo-continuar { text-align: center; font-size: 14px; color: var(--tinta); }
+.itens-carrinho { list-style: none; margin: 0; padding: 0; }
+.item-carrinho { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 20px 0; border-bottom: 1px solid var(--borda); }
+.item-foto { width: 104px; flex-shrink: 0; }
+.item-foto .foto { aspect-ratio: 1; border-radius: 14px; }
+.item-info { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.item-nome { font-weight: 600; font-size: 17px; color: var(--tinta); text-decoration: none; }
+.item-preco { min-width: 100px; text-align: right; font-size: 17px; }
+.link-botao { border: 0; background: none; padding: 0; margin-top: 6px; color: var(--suave); text-decoration: underline; cursor: pointer; font-size: 13px; }
+.quantidade { display: flex; align-items: center; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--branco); }
+.quantidade button { width: 40px; height: 40px; border: 0; background: none; font-size: 18px; cursor: pointer; }
+.quantidade button:disabled { opacity: 0.3; cursor: not-allowed; }
+.quantidade span { min-width: 24px; text-align: center; font-weight: 600; }
+.nota-compra, .caixa-info { margin: 0; background: var(--papel); border: 1px solid var(--borda-forte); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5; }
+.erro-caixa { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.etapas { display: flex; flex-direction: column; gap: 20px; }
+.etapa { background: var(--branco); border: 1px solid var(--borda); border-radius: 22px; padding: clamp(20px, 3vw, 28px); display: flex; flex-direction: column; gap: 18px; }
+.etapa h2 { margin: 0; font-size: 20px; display: flex; align-items: center; }
+.etapa-num { width: 28px; height: 28px; border-radius: 99px; background: var(--sinal); color: #fff; display: inline-grid; place-items: center; font-size: 14px; font-weight: 700; margin-right: 10px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.campo { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+.campo-largo { grid-column: 1 / -1; }
+.campo input, .campo select, .pix textarea { font-weight: 400; font-size: 16px; padding: 12px 14px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--papel); color: var(--tinta); min-width: 0; }
+.campo input:focus-visible, .campo select:focus-visible { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.mp-campo { height: 48px; padding: 0 14px; border: 1px solid var(--borda-forte); border-radius: 10px; background: #fff; }
+.envios { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.envios legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.envio { display: flex; gap: 12px; align-items: center; border: 1px solid var(--borda-forte); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+.envio:has(input:checked) { border-color: var(--tinta); }
+.envio span { flex: 1; }
+.envio input { accent-color: var(--sinal); }
+.metodos { display: flex; gap: 10px; flex-wrap: wrap; }
+.metodo { flex: 1; min-width: 140px; font-weight: 600; padding: 16px; border-radius: 14px; cursor: pointer; border: 1.5px solid var(--borda-forte); background: var(--papel); }
+.metodo[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.metodo:disabled { opacity: 0.4; cursor: not-allowed; }
+.status-pedido { margin: 0; font-family: var(--titulo); font-weight: 900; text-transform: uppercase; font-size: clamp(1.3rem, 4vw, 1.9rem); }
+.pix { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.pix img { background: #fff; border-radius: 12px; padding: 8px; width: 220px; height: 220px; }
+.pix-texto { flex: 1; min-width: min(100%, 240px); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.pix-texto p { margin: 0; }
+.pix textarea { width: 100%; box-sizing: border-box; font-family: monospace; font-size: 13px; resize: none; }
+@media (max-width: 720px) { .resumo { position: static; } }
+.finalizar { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.finalizar .titulo-pagina { margin-bottom: 0; }
+.campo-cep { max-width: 260px; }
+.linha-quantidade { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.linha-quantidade .rotulo { margin: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

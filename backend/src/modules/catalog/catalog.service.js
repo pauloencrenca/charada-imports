@@ -46,12 +46,13 @@ async function loadImagesAndVariants(ids) {
     'SELECT product_id, url, alt_text FROM product_images WHERE product_id IN (?) ORDER BY product_id, position, id', [ids]
   );
   const [variants] = await db.query(
-    'SELECT product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id IN (?) AND active = 1 ORDER BY product_id, size', [ids]
+    'SELECT id, product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id IN (?) AND active = 1 ORDER BY product_id, size', [ids]
   );
   const byId = new Map(ids.map((id) => [id, { images: [], variants: [] }]));
   for (const i of images) byId.get(i.product_id).images.push(i);
   for (const v of variants) {
-    byId.get(v.product_id).variants.push({ size: Number(v.size), available: isAvailable(v.stock_qty, v.reserved_qty) });
+    // id = variantId usado pelo carrinho e pelo checkout
+    byId.get(v.product_id).variants.push({ id: v.id, size: Number(v.size), available: isAvailable(v.stock_qty, v.reserved_qty) });
   }
   return byId;
 }

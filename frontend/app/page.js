@@ -28,7 +28,7 @@ export default async function Home() {
       <section className="abertura revelar">
         <p className="abertura-chamada">Charada Imports</p>
         <h1 className="abertura-titulo">Fonte dos <span>Tênis</span></h1>
-        <p className="abertura-texto">Escolha o modelo, selecione o tamanho e finalize seu pedido pelo WhatsApp. Enviamos para todo o Brasil pelos Correios.</p>
+        <p className="abertura-texto">Escolha o modelo e o tamanho, pague com Pix ou cartão e receba em casa. Enviamos para todo o Brasil pelos Correios.</p>
         <Link href="/produtos" className="botao botao-sinal">Ver todos os tênis</Link>
       </section>
 

@@ -138,7 +138,8 @@ test('parâmetros inválidos devolvem 400', async () => {
 test('detalhe: todos os tamanhos com disponibilidade e imagens', async () => {
   const res = await request(app).get(`/api/catalog/products/${TAG}-a`);
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.variants, [{ size: 40, available: true }, { size: 41, available: false }]);
+  assert.deepEqual(res.body.variants.map(({ size, available }) => ({ size, available })), [{ size: 40, available: true }, { size: 41, available: false }]);
+  assert.ok(res.body.variants.every((v) => Number.isInteger(v.id)), 'cada tamanho traz o id da variante (carrinho)');
   assert.equal(res.body.images.length, 1);
   assert.equal(res.body.available, true);
   const semFoto = await request(app).get(`/api/catalog/products/${TAG}-c`);

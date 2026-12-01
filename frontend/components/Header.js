@@ -2,12 +2,13 @@ import Link from 'next/link';
 import { getCategories } from '../lib/catalog';
 import Logo from './Logo';
 import InstagramLink from './InstagramLink';
+import CartButton from './CartButton';
 
 export default async function Header() {
   const categories = await getCategories().catch(() => []); // API fora do ar não derruba o site inteiro
   return (
     <header className="topo">
-      <p className="faixa">Fonte dos Tênis · Enviamos para todo o Brasil pelos Correios · Pedidos pelo WhatsApp</p>
+      <p className="faixa">Fonte dos Tênis · Enviamos para todo o Brasil pelos Correios · Pix ou cartão</p>
       <div className="topo-linha conteudo">
         <Logo />
         <nav aria-label="Categorias" className="menu">
@@ -26,6 +27,7 @@ export default async function Header() {
           <button type="submit" className="sr-only">Buscar</button>
         </form>
         <InstagramLink className="instagram-topo" />
+        <CartButton />
       </div>
     </header>
   );

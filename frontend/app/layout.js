@@ -8,7 +8,7 @@ import { SITE_URL, ALLOW_INDEXING } from '../lib/catalog';
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'Charada Imports', template: '%s | Charada Imports' },
-  description: 'Charada Imports, a Fonte dos Tênis. Loja on-line com envio para todo o Brasil pelos Correios e pedidos pelo WhatsApp.',
+  description: 'Charada Imports, a Fonte dos Tênis. Loja on-line com envio para todo o Brasil pelos Correios. Pague com Pix ou cartão.',
   openGraph: { siteName: 'Charada Imports', locale: 'pt_BR', type: 'website' },
   // Fica fora do Google até ALLOW_INDEXING=true (ligar só quando a loja estiver no ar).
   robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
