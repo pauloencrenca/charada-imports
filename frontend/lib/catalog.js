@@ -32,3 +32,8 @@ export const brl = (cents) => new Intl.NumberFormat('pt-BR', { style: 'currency'
 
 // Links vindos do banco (banners): só caminhos internos ou https.
 export const safeHref = (url) => (/^\/(?!\/)/.test(url) || /^https:\/\//.test(url) ? url : null);
+
+// shortcut: igual ao padrão do checkout (card_max_installments = 3); ler de /api/checkout/config quando o checkout estiver na main
+export const INSTALLMENTS = 3;
+
+export const discountLabel = (p) => `−${Math.round((1 - p.salePriceCents / p.priceCents) * 100)}%`;

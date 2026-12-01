@@ -1,26 +1,30 @@
 import Link from 'next/link';
-import { getCategories } from '../lib/catalog';
+import { getCategories, INSTALLMENTS } from '../lib/catalog';
+import Logo from './Logo';
 
 export default async function Header() {
   const categories = await getCategories().catch(() => []); // API fora do ar não derruba o site inteiro
   return (
     <header className="topo">
+      <p className="faixa">Envio para todo o Brasil · Pix ou cartão em até {INSTALLMENTS}x sem juros</p>
       <div className="topo-linha conteudo">
-        <Link href="/" className="logo">Charada Imports</Link>
+        <Logo />
+        <nav aria-label="Categorias" className="menu">
+          <ul>
+            <li><Link href="/produtos">Todos</Link></li>
+            {categories.map((c) => (
+              <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>
+            ))}
+            <li><Link href="/produtos?ordem=menor-preco" className="menu-oferta">Menor preço</Link></li>
+          </ul>
+        </nav>
         <form action="/busca" role="search" className="busca">
           <label htmlFor="q" className="sr-only">Buscar produtos</label>
-          <input id="q" name="q" type="search" placeholder="Buscar produtos" minLength={2} maxLength={80} required />
-          <button type="submit">Buscar</button>
+          <svg viewBox="0 0 24 24" width="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input id="q" name="q" type="search" placeholder="Buscar tênis, marca…" minLength={2} maxLength={80} required />
+          <button type="submit" className="sr-only">Buscar</button>
         </form>
       </div>
-      <nav aria-label="Categorias" className="menu">
-        <ul className="conteudo">
-          <li><Link href="/produtos">Todos</Link></li>
-          {categories.map((c) => (
-            <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>
-          ))}
-        </ul>
-      </nav>
     </header>
   );
 }

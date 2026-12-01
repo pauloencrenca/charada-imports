@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getProduct, SITE_URL } from '../../../lib/catalog';
 import ProductImage from '../../../components/ProductImage';
 import Price from '../../../components/Price';
+import { discountLabel } from '../../../lib/catalog';
 
 const sizeLabel = (size) => String(size).replace('.', ',');
 
@@ -50,11 +51,12 @@ export default async function Produto({ params }) {
       </nav>
       <div className="produto">
         <div className="galeria">
-          {p.images.map((img, i) => <ProductImage key={i} image={img} eager={i === 0} />)}
+          {p.images.map((img, i) => <ProductImage key={i} image={img} eager={i === 0} tint={i} />)}
+          {p.salePriceCents && <span className="selo">{discountLabel(p)}</span>}
         </div>
         <div className="produto-info">
           <p className="cartao-marca">{p.brand.name}</p>
-          <h1>{p.name}</h1>
+          <h1 className="titulo-produto">{p.name}</h1>
           <Price product={p} large />
           {p.shortDescription && <p>{p.shortDescription}</p>}
 
@@ -71,14 +73,18 @@ export default async function Produto({ params }) {
           ) : (
             <p className="muted">Sem tamanhos cadastrados.</p>
           )}
-          <p className={p.available ? 'ok' : 'erro'}>{p.available ? 'Em estoque' : 'Esgotado'}</p>
+          {!p.available && <p className="erro">Esgotado no momento.</p>}
           <button type="button" className="botao botao-largo" disabled>Compra online em breve</button>
+          <ul className="garantias">
+            <li>Produto original, conferido antes do envio</li>
+            <li>Envio para todo o Brasil, frete calculado pelo CEP</li>
+          </ul>
 
           {p.description && (
-            <>
-              <h2 className="rotulo">Descrição</h2>
-              <p className="descricao">{p.description}</p>
-            </>
+            <details className="descricao" open>
+              <summary>Descrição</summary>
+              <p>{p.description}</p>
+            </details>
           )}
         </div>
       </div>
