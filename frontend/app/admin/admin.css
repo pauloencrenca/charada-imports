@@ -42,3 +42,7 @@
 .images img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--cor-borda); }
 .plain { list-style: none; padding: 0; display: grid; gap: 4px; }
 .audit td { font-size: .85rem; }
+/* O painel usa a própria barra: esconde cabeçalho, rodapé e margens da vitrine (layout raiz). */
+body:has(.adm) > .pular, body:has(.adm) > .topo, body:has(.adm) > .rodape { display: none; }
+main.conteudo:has(> .adm) { max-width: none; padding: 0; min-height: 0; }
+.adm h1, .adm h2 { margin: 0; }

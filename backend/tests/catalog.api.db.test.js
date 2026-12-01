@@ -5,7 +5,7 @@ import request from 'supertest';
 import { db } from '../src/config/db.js';
 import { createApp } from '../src/app.js';
 import { escapeLike } from '../src/utils/sql.js';
-import { listProducts } from '../src/modules/catalog/catalog.service.js';
+import { listProducts, listBanners } from '../src/modules/catalog/catalog.service.js';
 
 // Confere o banco do pool ANTES de qualquer escrita. Se falhar, o arquivo não executa nenhum teste.
 await assertPoolIsTestDatabase(db);
@@ -15,7 +15,7 @@ await assertPoolIsTestDatabase(db);
 const app = createApp();
 const TAG = `zz-test-${process.pid}-${Date.now()}`;
 const CAT = `${TAG}-cat`;
-const created = { brands: [], categories: [], products: [] };
+const created = { brands: [], categories: [], products: [], banners: [] };
 const past = new Date(Date.now() - 86_400_000);
 const future = new Date(Date.now() + 86_400_000);
 
@@ -56,11 +56,20 @@ before(async () => {
   await product('rascunho', { status: 'draft' });
   await product('excluido', { deleted_at: past });
   await product('cat-off', { category_id: created.categories[1] });
+
+  const banner = async (suffix, extra = {}) => created.banners.push(await insert('home_banners', { title: `${TAG} ${suffix}`, is_demo: 0, ...extra }));
+  await banner('b2', { position: 2, cta_label: 'Ver', cta_url: '/produtos' });
+  await banner('b1', { position: 1, image_url: 'https://res.cloudinary.com/demo/b.jpg', image_public_id: `${TAG}/b`, image_alt: 'Banner' });
+  await banner('inativo', { active: 0 });
+  await banner('vencido', { ends_at: past });
+  await banner('futuro', { starts_at: future });
+  await banner('demo', { position: 3, is_demo: 1 });
 });
 
 after(async () => {
   // Limpa SOMENTE o que ESTE teste criou: por id E pelo prefixo único. Filhos antes dos pais.
   try {
+    if (created.banners.length) await db.query('DELETE FROM home_banners WHERE id IN (?) AND title LIKE ?', [created.banners, `${escapeLike(TAG)}%`]);
     const ids = created.products;
     if (ids.length > 0) {
       await db.query('DELETE FROM product_variants WHERE product_id IN (?)', [ids]);
@@ -160,4 +169,15 @@ test('produção: produtos [DEMO] (is_demo = 1) ficam ocultos', async () => {
   assert.ok(dev.items.some((i) => i.slug === `${TAG}-h`));
   assert.ok(!prod.items.some((i) => i.slug === `${TAG}-h`));
   assert.equal(prod.total, 3);
+});
+
+test('banners: só ativos e dentro das datas, por posição; [DEMO] oculto em produção', async () => {
+  const mine = (items) => items.filter((b) => b.title.startsWith(TAG)).map((b) => b.title.replace(`${TAG} `, ''));
+  const res = await request(app).get('/api/catalog/banners');
+  assert.equal(res.status, 200);
+  assert.deepEqual(mine(res.body.items), ['b1', 'b2', 'demo']);
+  const [b1, b2] = res.body.items.filter((b) => b.title.startsWith(TAG));
+  assert.deepEqual(b1.image, { url: 'https://res.cloudinary.com/demo/b.jpg', alt: 'Banner' });
+  assert.deepEqual(b2.cta, { label: 'Ver', url: '/produtos' });
+  assert.deepEqual(mine(await listBanners({ includeDemo: false })), ['b1', 'b2']);
 });
