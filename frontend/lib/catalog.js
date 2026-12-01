@@ -24,7 +24,10 @@ const isDemo = (name) => typeof name === 'string' && name.trimStart().startsWith
 const isDemoProduct = (p) => isDemo(p.name) || isDemo(p.brand?.name) || isDemo(p.category?.name);
 
 export const getBanners = async () => ((await api('/banners'))?.items ?? []).filter((b) => !isDemo(b.title));
-export const getCategories = async () => ((await api('/categories'))?.items ?? []).filter((c) => !isDemo(c.name));
+// Com `brand` (slug): só as famílias (categorias) que têm produto dessa marca.
+export const getCategories = async (brand) =>
+  ((await api(`/categories${brand ? `?marca=${encodeURIComponent(brand)}` : ''}`))?.items ?? []).filter((c) => !isDemo(c.name));
+export const getBrands = async () => ((await api('/brands'))?.items ?? []).filter((b) => !isDemo(b.name));
 export const getProduct = async (slug) => {
   const p = await api(`/products/${encodeURIComponent(slug)}`);
   return p && !isDemoProduct(p) ? p : null;

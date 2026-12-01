@@ -51,6 +51,7 @@ export const listQuerySchema = z
   }));
 
 export const slugParamsSchema = z.object({ slug: slugSchema });
+export const categoriesQuerySchema = z.object({ marca: slugSchema.optional() });
 
 // ---------- ESCRITA (admin, Etapa 4) ----------
 const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Data inválida');

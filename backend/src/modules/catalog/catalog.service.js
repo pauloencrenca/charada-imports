@@ -46,12 +46,13 @@ async function loadImagesAndVariants(ids) {
     'SELECT product_id, url, alt_text FROM product_images WHERE product_id IN (?) ORDER BY product_id, position, id', [ids]
   );
   const [variants] = await db.query(
-    'SELECT product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id IN (?) AND active = 1 ORDER BY product_id, size', [ids]
+    'SELECT id, product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id IN (?) AND active = 1 ORDER BY product_id, size', [ids]
   );
   const byId = new Map(ids.map((id) => [id, { images: [], variants: [] }]));
   for (const i of images) byId.get(i.product_id).images.push(i);
   for (const v of variants) {
-    byId.get(v.product_id).variants.push({ size: Number(v.size), available: isAvailable(v.stock_qty, v.reserved_qty) });
+    // id = variantId usado pelo carrinho e pelo checkout
+    byId.get(v.product_id).variants.push({ id: v.id, size: Number(v.size), available: isAvailable(v.stock_qty, v.reserved_qty) });
   }
   return byId;
 }
@@ -68,7 +69,12 @@ export async function listProducts(filters, { includeDemo }) {
   }
   if (filters.minPriceCents !== undefined) { where.push(`${EFFECTIVE_PRICE} >= ?`); params.push(filters.minPriceCents); }
   if (filters.maxPriceCents !== undefined) { where.push(`${EFFECTIVE_PRICE} <= ?`); params.push(filters.maxPriceCents); }
-  if (filters.search) { where.push('p.name LIKE ?'); params.push(`%${escapeLike(filters.search)}%`); }
+  if (filters.search) {
+    // nome do produto (modelo + cor), marca ou família (categoria)
+    const like = `%${escapeLike(filters.search)}%`;
+    where.push('(p.name LIKE ? OR b.name LIKE ? OR c.name LIKE ?)');
+    params.push(like, like, like);
+  }
   if (filters.featured) where.push('p.is_featured = 1');
 
   const whereSql = `WHERE ${where.join(' AND ')}`;
@@ -105,12 +111,27 @@ export async function getProductBySlug(slug, { includeDemo }) {
 }
 
 // Só categorias com ao menos um produto visível (sem páginas vazias no menu).
-export async function listCategories({ includeDemo }) {
+// Com `brand` (slug): só as famílias que têm produto visível dessa marca.
+export async function listCategories({ includeDemo }, brand) {
   const where = [...visibleWhere(includeDemo), 'p.category_id = c.id'];
+  const params = [];
+  if (brand) { where.push('b.slug = ?'); params.push(brand); }
   const [rows] = await db.query(
     `SELECT c.name, c.slug FROM categories c
      WHERE EXISTS (SELECT 1 FROM products p JOIN brands b ON b.id = p.brand_id WHERE ${where.join(' AND ')})
-     ORDER BY c.position, c.name`
+     ORDER BY c.position, c.name`,
+    params
+  );
+  return rows;
+}
+
+// Só marcas ativas com ao menos um produto visível (e sem [DEMO] em produção).
+export async function listBrands({ includeDemo }) {
+  const where = [...visibleWhere(includeDemo), 'p.brand_id = b.id'];
+  const [rows] = await db.query(
+    `SELECT b.name, b.slug FROM brands b
+     WHERE EXISTS (SELECT 1 FROM products p JOIN categories c ON c.id = p.category_id WHERE ${where.join(' AND ')})
+     ORDER BY b.name`
   );
   return rows;
 }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProduct, SITE_URL } from '../../../lib/catalog';
-import ProductImage from '../../../components/ProductImage';
+import ProductGallery from '../../../components/ProductGallery';
 import Price from '../../../components/Price';
 import { discountLabel } from '../../../lib/catalog';
 import { whatsappUrl } from '../../../lib/whatsapp';
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = await getProduct(slug);
   if (!p) return {};
-  const description = p.shortDescription ?? `${p.name}, da ${p.brand.name}. Peça pelo WhatsApp da Charada Imports.`;
+  const description = p.shortDescription ?? `${p.name}, da ${p.brand.name}. Compre na Charada Imports.`;
   const photos = p.images.filter((i) => i.url).map((i) => ({ url: i.url, alt: i.alt }));
   return {
     title: p.name,
@@ -50,19 +50,17 @@ export default async function Produto({ params }) {
         <Link href="/">Início</Link> / <Link href={`/categoria/${p.category.slug}`}>{p.category.name}</Link> / <span>{p.name}</span>
       </nav>
       <div className="produto">
-        <div className="galeria">
-          {p.images.map((img, i) => <ProductImage key={i} image={img} eager={i === 0} tint={i} />)}
-          {p.salePriceCents && <span className="selo">{discountLabel(p)}</span>}
-        </div>
+        <ProductGallery images={p.images} badge={p.salePriceCents ? <span className="selo">{discountLabel(p)}</span> : null} />
         <div className="produto-info">
           <p className="cartao-marca">{p.brand.name}</p>
           <h1 className="titulo-produto">{p.name}</h1>
           <Price product={p} large />
           {p.shortDescription && <p>{p.shortDescription}</p>}
 
-          <SizePicker productName={p.name} variants={p.variants} />
+          <SizePicker product={{ name: p.name, variants: p.variants }} />
           <ul className="garantias">
             <li>Enviamos para todo o Brasil pelos Correios</li>
+            <li>Pagamento por Pix ou cartão, com ambiente seguro do Mercado Pago</li>
             <li>Dúvida sobre tamanho? <a href={whatsappUrl(`Olá, Charada! Tenho uma dúvida sobre o tamanho do ${p.name}.`)} target="_blank" rel="noopener noreferrer">Chama no WhatsApp</a></li>
           </ul>
 

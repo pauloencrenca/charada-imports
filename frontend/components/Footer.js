@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { getCategories } from '../lib/catalog';
+import { getBrands, getCategories } from '../lib/catalog';
 import { whatsappUrl, WHATSAPP_LABEL, GENERIC_MESSAGE } from '../lib/whatsapp';
 import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 
 export default async function Footer() {
-  const categories = await getCategories().catch(() => []);
+  const [categories, brands] = await Promise.all([getCategories().catch(() => []), getBrands().catch(() => [])]);
   return (
     <footer className="rodape">
       <div className="conteudo rodape-colunas">
@@ -22,6 +22,12 @@ export default async function Footer() {
             {categories.map((c) => <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>)}
           </ul>
         </nav>
+        {brands.length > 0 && (
+          <nav aria-label="Marcas">
+            <p className="rodape-titulo">Marcas</p>
+            <ul>{brands.map((b) => <li key={b.slug}><Link href={`/marca/${b.slug}`}>{b.name}</Link></li>)}</ul>
+          </nav>
+        )}
       </div>
       <div className="conteudo rodape-base">© {new Date().getFullYear()} Charada Imports</div>
     </footer>

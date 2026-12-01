@@ -5,7 +5,7 @@ import request from 'supertest';
 import { db } from '../src/config/db.js';
 import { createApp } from '../src/app.js';
 import { escapeLike } from '../src/utils/sql.js';
-import { listProducts, listBanners } from '../src/modules/catalog/catalog.service.js';
+import { listProducts, listBanners, listBrands } from '../src/modules/catalog/catalog.service.js';
 
 // Confere o banco do pool ANTES de qualquer escrita. Se falhar, o arquivo não executa nenhum teste.
 await assertPoolIsTestDatabase(db);
@@ -56,6 +56,16 @@ before(async () => {
   await product('rascunho', { status: 'draft' });
   await product('excluido', { deleted_at: past });
   await product('cat-off', { category_id: created.categories[1] });
+
+  // Marcas e famílias extras (fora da categoria CAT, para não mexer nas contagens acima)
+  created.brands.push(await insert('brands', { name: `${TAG} marca2`, slug: `${TAG}-marca2`, is_demo: 0 }));
+  created.brands.push(await insert('brands', { name: `${TAG} marca off`, slug: `${TAG}-marca-off`, active: 0, is_demo: 0 }));
+  created.brands.push(await insert('brands', { name: `${TAG} marca vazia`, slug: `${TAG}-marca-vazia`, is_demo: 0 }));
+  created.brands.push(await insert('brands', { name: `${TAG} marca demo`, slug: `${TAG}-marca-demo`, is_demo: 1 }));
+  created.categories.push(await insert('categories', { name: `${TAG} familia2`, slug: `${TAG}-familia2`, is_demo: 0 }));
+  await product('m2', { brand_id: created.brands[1], category_id: created.categories[3] });
+  await product('m-off', { brand_id: created.brands[2], category_id: created.categories[3] });
+  await product('m-demo', { brand_id: created.brands[4], category_id: created.categories[3] });
 
   const banner = async (suffix, extra = {}) => created.banners.push(await insert('home_banners', { title: `${TAG} ${suffix}`, is_demo: 0, ...extra }));
   await banner('b2', { position: 2, cta_label: 'Ver', cta_url: '/produtos' });
@@ -120,6 +130,8 @@ test('filtros: tamanho disponível, preço vigente, marca, busca e destaque', as
   assert.equal((await list('&marca=marca-inexistente')).body.total, 0);
   assert.deepEqual(names(await list(`&q=${encodeURIComponent(`${TAG} c`)}`)), ['c']);
   assert.equal((await list('&q=%25%25')).body.total, 0); // "%%" não vira curinga
+  assert.equal((await request(app).get(`/api/catalog/products?q=${encodeURIComponent(`${TAG} vazia`)}`)).body.total, 0); // família sem produto
+  assert.equal((await request(app).get(`/api/catalog/products?marca=${TAG}-marca2&q=${encodeURIComponent(`${TAG} familia2`)}`)).body.total, 1); // busca pela família
   assert.equal((await list('&destaque=1')).body.total, 0);
 });
 
@@ -138,7 +150,8 @@ test('parâmetros inválidos devolvem 400', async () => {
 test('detalhe: todos os tamanhos com disponibilidade e imagens', async () => {
   const res = await request(app).get(`/api/catalog/products/${TAG}-a`);
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.variants, [{ size: 40, available: true }, { size: 41, available: false }]);
+  assert.deepEqual(res.body.variants.map(({ size, available }) => ({ size, available })), [{ size: 40, available: true }, { size: 41, available: false }]);
+  assert.ok(res.body.variants.every((v) => Number.isInteger(v.id)), 'cada tamanho traz o id da variante (carrinho)');
   assert.equal(res.body.images.length, 1);
   assert.equal(res.body.available, true);
   const semFoto = await request(app).get(`/api/catalog/products/${TAG}-c`);
@@ -160,6 +173,24 @@ test('categorias: só ativas e com produto visível', async () => {
   assert.ok(slugs.includes(CAT));
   assert.ok(!slugs.includes(`${TAG}-off`));
   assert.ok(!slugs.includes(`${TAG}-vazia`));
+});
+
+test('marcas: só ativas, com produto visível; [DEMO] oculto em produção', async () => {
+  const res = await request(app).get('/api/catalog/brands');
+  assert.equal(res.status, 200);
+  const slugs = res.body.items.map((b) => b.slug);
+  assert.ok(slugs.includes(`${TAG}-marca`) && slugs.includes(`${TAG}-marca2`));
+  assert.ok(!slugs.includes(`${TAG}-marca-off`), 'marca inativa');
+  assert.ok(!slugs.includes(`${TAG}-marca-vazia`), 'marca sem produto');
+  assert.ok((await listBrands({ includeDemo: true })).some((b) => b.slug === `${TAG}-marca-demo`));
+  assert.ok(!(await listBrands({ includeDemo: false })).some((b) => b.slug === `${TAG}-marca-demo`));
+});
+
+test('categorias por marca: só famílias com produto daquela marca', async () => {
+  const res = await request(app).get(`/api/catalog/categories?marca=${TAG}-marca2`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.items.map((c) => c.slug), [`${TAG}-familia2`]);
+  assert.equal((await request(app).get('/api/catalog/categories?marca=Marca_Invalida')).status, 400);
 });
 
 test('produção: produtos [DEMO] (is_demo = 1) ficam ocultos', async () => {

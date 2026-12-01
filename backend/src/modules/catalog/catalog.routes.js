@@ -3,8 +3,8 @@ import { Router } from 'express';
 import { env } from '../../config/env.js';
 import { validate } from '../../middlewares/validate.js';
 import { AppError } from '../../utils/AppError.js';
-import { listQuerySchema, slugParamsSchema } from './catalog.schemas.js';
-import { listProducts, getProductBySlug, listCategories, listBanners } from './catalog.service.js';
+import { listQuerySchema, slugParamsSchema, categoriesQuerySchema } from './catalog.schemas.js';
+import { listProducts, getProductBySlug, listCategories, listBrands, listBanners } from './catalog.service.js';
 
 const router = Router();
 const options = { includeDemo: env.APP_ENV !== 'production' }; // [DEMO] nunca aparece em produção
@@ -19,8 +19,13 @@ router.get('/products/:slug', validate({ params: slugParamsSchema }), async (req
   res.json(product);
 });
 
-router.get('/categories', async (req, res) => {
-  res.json({ items: await listCategories(options) });
+// ?marca=nike: só as famílias (categorias) com produto dessa marca.
+router.get('/categories', validate({ query: categoriesQuerySchema }), async (req, res) => {
+  res.json({ items: await listCategories(options, req.validated.query.marca) });
+});
+
+router.get('/brands', async (req, res) => {
+  res.json({ items: await listBrands(options) });
 });
 
 router.get('/banners', async (req, res) => {

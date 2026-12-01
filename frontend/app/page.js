@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBanners, getCategories, getProducts, safeHref } from '../lib/catalog';
+import { getBanners, getBrands, getCategories, getProducts, safeHref } from '../lib/catalog';
 import ProductGrid from '../components/ProductGrid';
 import Benefits from '../components/Benefits';
 import BannerCarousel from '../components/BannerCarousel';
@@ -14,8 +14,9 @@ export const metadata = { alternates: { canonical: '/' } };
 export default async function Home() {
   let offline = false;
   const safe = (promise, fallback) => promise.catch(() => { offline = true; return fallback; });
-  const [banners, categories, featured, latest] = await Promise.all([
+  const [banners, brands, categories, featured, latest] = await Promise.all([
     safe(getBanners(), []),
+    safe(getBrands(), []),
     safe(getCategories(), []),
     safe(getProducts({ destaque: 1, limit: 8 }), null),
     safe(getProducts({ limit: 8 }), null),
@@ -28,7 +29,7 @@ export default async function Home() {
       <section className="abertura revelar">
         <p className="abertura-chamada">Charada Imports</p>
         <h1 className="abertura-titulo">Fonte dos <span>Tênis</span></h1>
-        <p className="abertura-texto">Escolha o modelo, selecione o tamanho e finalize seu pedido pelo WhatsApp. Enviamos para todo o Brasil pelos Correios.</p>
+        <p className="abertura-texto">Escolha o modelo e o tamanho, pague com Pix ou cartão e receba em casa. Enviamos para todo o Brasil pelos Correios.</p>
         <Link href="/produtos" className="botao botao-sinal">Ver todos os tênis</Link>
       </section>
 
@@ -43,9 +44,25 @@ export default async function Home() {
         />
       ) : (
         <>
+          {brands.length > 0 && (
+            <section className="secao revelar">
+              <h2 className="titulo-secao">Marcas</h2>
+              <ul className="estilos">
+                {brands.map((b, i) => (
+                  <li key={b.slug}>
+                    <Link href={`/marca/${b.slug}`} className={`estilo tom-${(i + 2) % 4}`}>
+                      <span className="estilo-nome">{b.name}</span>
+                      <span className="estilo-seta">Ver modelos →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {categories.length > 0 && (
             <section className="secao revelar">
-              <h2 className="titulo-secao">Compre por estilo</h2>
+              <h2 className="titulo-secao">Compre por modelo</h2>
               <ul className="estilos">
                 {categories.map((c, i) => (
                   <li key={c.slug}>
