@@ -111,3 +111,34 @@ Com as migrações aplicadas no `charada_dev`:
 - Recusa sem conectar fora de `development`, com banco que não termine em `_dev`, MySQL remoto ou sem `--confirm`;
   depois de conectar, recusa se `SELECT DATABASE()` não bater com `DB_NAME`.
 - Banners e produtos de demonstração não têm imagem: o site usa a imagem substituta.
+
+---
+
+# Etapa 3 — Painel de gestão (`/admin`)
+
+Nova migração: `004_admin_sessions.sql` (sessões de login). Aplique com `npm run migrate` e `npm run migrate:test`.
+
+## Criar a conta de admin
+    cd backend
+    npm run admin:create -- --email=voce@exemplo.com
+A senha (mínimo 10 caracteres) é pedida no terminal, sem aparecer na tela. Rodar de novo com o mesmo e-mail
+**troca a senha**, desbloqueia a conta e encerra as sessões abertas. Em produção: `npm run admin:create:prod -- --email=...`.
+
+Depois abra http://localhost:3000/admin.
+
+## O que o painel faz
+- **Produtos**: lista com busca, cadastro, edição de dados, **preço e promoção** (com datas) e status (rascunho / à venda / inativo).
+- **Tamanhos e estoque**: adiciona tamanho, ajusta a quantidade (com motivo opcional) e ativa/desativa. O estoque nunca fica abaixo do que está reservado.
+- **Fotos (Cloudinary)**: envio direto do navegador com assinatura feita pela API, texto alternativo obrigatório, ordem e remoção.
+- **Marcas e categorias**: cadastro simples (necessário antes do primeiro produto).
+- **Auditoria**: toda alteração grava em `audit_logs` quem fez, quando, de qual IP e o que mudou (de → para). Fica no histórico do produto e em `/admin/auditoria`.
+
+## Cloudinary
+No `backend/.env.development` (e nas variáveis da hospedagem em produção), preencha `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` (painel do Cloudinary > Settings > API Keys). Sem elas o painel funciona,
+mas o envio de fotos responde que está indisponível. A API só aceita fotos da conta e da pasta da loja (`CLOUDINARY_FOLDER`).
+
+## Segurança do login
+- Senha com scrypt; sessão em cookie `httpOnly`, `SameSite=Strict` (e `Secure` em produção), válida por 8 horas. O banco guarda só o hash do token; sair apaga a sessão na hora.
+- 5 senhas erradas bloqueiam a conta por 15 minutos; o login também tem limite de 20 tentativas por IP a cada 15 minutos.
+- Escritas no painel só aceitam JSON (proteção contra formulários de outros sites).
