@@ -1,5 +1,10 @@
 /* Painel administrativo. Usa as mesmas cores provisórias de globals.css. */
-.adm { min-height: 100vh; background: #f7f7f8; }
+.adm { min-height: 100vh; background: #f7f7f8; color: #111; color-scheme: light;
+  --cor-fundo: #ffffff; --cor-texto: #111111; --cor-suave: #666666; --cor-borda: #e2e2e2; --cor-ok: #1a7f37; --cor-erro: #b42318; }
+.adm-voltar { font-weight: 600; text-decoration: none; color: #111; padding: 6px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; }
+.adm-voltar:hover { border-color: #111; }
+body:has(.adm) > .whats-flutuante { display: none; }
+.adm .muted { color: var(--cor-suave); } .adm .erro { color: var(--cor-erro); } .adm .ok { color: var(--cor-ok); }
 .adm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 16px; background: var(--cor-fundo); border-bottom: 1px solid var(--cor-borda); }
 .adm-top nav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
 .adm-top nav a { padding: 6px 10px; border-radius: 8px; color: var(--cor-texto); text-decoration: none; }

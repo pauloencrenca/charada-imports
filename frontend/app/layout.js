@@ -1,5 +1,6 @@
 import './globals.css';
 import { Archivo, Inter, Yellowtail } from 'next/font/google';
+import WhatsAppFloat from '../components/WhatsAppFloat';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { SITE_URL, ALLOW_INDEXING } from '../lib/catalog';
@@ -7,7 +8,7 @@ import { SITE_URL, ALLOW_INDEXING } from '../lib/catalog';
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'Charada Imports', template: '%s | Charada Imports' },
-  description: 'Fonte dos tênis. Loja 100% on-line com envio para todo o Brasil pelos Correios.',
+  description: 'Charada Imports, a Fonte dos Tênis. Loja on-line com envio para todo o Brasil pelos Correios e pedidos pelo WhatsApp.',
   openGraph: { siteName: 'Charada Imports', locale: 'pt_BR', type: 'website' },
   // Fica fora do Google até ALLOW_INDEXING=true (ligar só quando a loja estiver no ar).
   robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
@@ -27,6 +28,7 @@ export default function RootLayout({ children }) {
         <Header />
         <main id="principal" className="conteudo">{children}</main>
         <Footer />
+        <WhatsAppFloat />
       </body>
     </html>
   );

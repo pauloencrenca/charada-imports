@@ -22,7 +22,8 @@ export default function AdminShell({ children }) {
     if (!isLogin) api('/auth/me').then((d) => setAdmin(d.admin)).catch(() => {});
   }, [isLogin]);
 
-  if (isLogin) return <div className="adm">{children}</div>;
+  const voltar = <Link href="/" className="adm-voltar">← Voltar para a loja</Link>;
+  if (isLogin) return <div className="adm"><div className="adm-top">{voltar}</div>{children}</div>;
   if (!admin) return <div className="adm"><p className="adm-page muted">Carregando…</p></div>;
 
   async function sair() {
@@ -34,6 +35,7 @@ export default function AdminShell({ children }) {
     <div className="adm">
       <header className="adm-top">
         <strong>Charada · Painel</strong>
+        {voltar}
         <nav>
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={pathname === n.href ? 'on' : ''}>{n.label}</Link>

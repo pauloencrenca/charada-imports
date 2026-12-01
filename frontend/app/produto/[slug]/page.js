@@ -3,15 +3,15 @@ import { notFound } from 'next/navigation';
 import { getProduct, SITE_URL } from '../../../lib/catalog';
 import ProductImage from '../../../components/ProductImage';
 import Price from '../../../components/Price';
-import { discountLabel, WHATSAPP_URL } from '../../../lib/catalog';
-
-const sizeLabel = (size) => String(size).replace('.', ',');
+import { discountLabel } from '../../../lib/catalog';
+import { whatsappUrl } from '../../../lib/whatsapp';
+import SizePicker from '../../../components/SizePicker';
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = await getProduct(slug);
   if (!p) return {};
-  const description = p.shortDescription ?? `${p.name}, da ${p.brand.name}. Compre na Charada Imports.`;
+  const description = p.shortDescription ?? `${p.name}, da ${p.brand.name}. Peça pelo WhatsApp da Charada Imports.`;
   const photos = p.images.filter((i) => i.url).map((i) => ({ url: i.url, alt: i.alt }));
   return {
     title: p.name,
@@ -60,24 +60,10 @@ export default async function Produto({ params }) {
           <Price product={p} large />
           {p.shortDescription && <p>{p.shortDescription}</p>}
 
-          <h2 className="rotulo">Tamanhos</h2>
-          {p.variants.length > 0 ? (
-            <ul className="tamanhos">
-              {p.variants.map((v) => (
-                <li key={v.size} className={v.available ? '' : 'indisponivel'}>
-                  {sizeLabel(v.size)}
-                  {!v.available && <span className="sr-only"> (esgotado)</span>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">Sem tamanhos cadastrados.</p>
-          )}
-          {!p.available && <p className="erro">Esgotado no momento.</p>}
-          <button type="button" className="botao botao-largo" disabled>Compra online em breve</button>
+          <SizePicker productName={p.name} variants={p.variants} />
           <ul className="garantias">
             <li>Enviamos para todo o Brasil pelos Correios</li>
-            <li>Dúvida sobre tamanho? <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Chama no WhatsApp</a></li>
+            <li>Dúvida sobre tamanho? <a href={whatsappUrl(`Olá, Charada! Tenho uma dúvida sobre o tamanho do ${p.name}.`)} target="_blank" rel="noopener noreferrer">Chama no WhatsApp</a></li>
           </ul>
 
           {p.description && (
