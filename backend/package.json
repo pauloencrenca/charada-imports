@@ -10,6 +10,8 @@
     "migrate": "node --env-file=.env.development scripts/migrate.js --expect=development",
     "migrate:test": "node --env-file=.env.test scripts/migrate.js --expect=test",
     "migrate:prod": "node scripts/migrate.js --expect=production",
+    "admin:create": "node --env-file=.env.development scripts/create-admin.js --expect=development",
+    "admin:create:prod": "node scripts/create-admin.js --expect=production",
     "seed:demo": "node --env-file=.env.development scripts/seed-demo.js --expect=development",
     "pretest": "npm run migrate:test",
     "test": "node --env-file=.env.test --test --test-concurrency=1"

@@ -41,7 +41,7 @@ O `.env.test` deve usar `DB_NAME=charada_test` e o `.env.development`, `DB_NAME=
 ## 5. Verificação
     curl.exe -i http://localhost:3001/api/health
     curl.exe -i http://localhost:3001/api/health/ready
-Abra http://localhost:3000 (API "conectada" e "1/1 migrações aplicadas").
+Abra http://localhost:3000/status (API "conectada" e migrações aplicadas). A loja fica em http://localhost:3000.
 
 ## Dependências e versões reproduzíveis
 O `package.json` declara as dependências. O primeiro `npm install` gera o `package-lock.json`, que **fixa a versão exata**
@@ -114,7 +114,53 @@ Com as migrações aplicadas no `charada_dev`:
 
 ---
 
-# Etapa 3 · Carrinho, checkout e pagamento (API)
+# Etapa 3 — Vitrine (frontend)
+
+Páginas: `/` (banners, categorias, destaques, novidades), `/produtos`, `/categoria/[slug]`, `/busca?q=`,
+`/produto/[slug]`, `/status` (saúde da API, fora do Google). Ordenação e paginação pela URL (`?ordem=menor-preco&pagina=2`).
+
+- A API ganhou `GET /api/catalog/banners` (ativos e dentro das datas; `[DEMO]` oculto em produção).
+- Os dados do catálogo ficam em cache por 60 s no Next.js.
+- **SEO**: título e descrição por página, URL canônica, Open Graph, dados estruturados de produto (schema.org),
+  `/sitemap.xml` e `/robots.txt`. A busca nunca é indexada.
+- **Indexação desligada por padrão**: o site só libera o Google com `ALLOW_INDEXING=true` (variável da hospedagem
+  de produção). Sem ela, `robots.txt` bloqueia tudo e as páginas saem com `noindex`.
+- Sem carrinho ainda: a página de produto mostra tamanhos e disponibilidade, e o botão de compra fica desativado.
+
+---
+
+# Etapa 4 — Painel de gestão (`/admin`)
+
+Nova migração: `004_admin_sessions.sql` (sessões de login). Aplique com `npm run migrate` e `npm run migrate:test`.
+
+## Criar a conta de admin
+    cd backend
+    npm run admin:create -- --email=voce@exemplo.com
+A senha (mínimo 10 caracteres) é pedida no terminal, sem aparecer na tela. Rodar de novo com o mesmo e-mail
+**troca a senha**, desbloqueia todos os IPs e encerra as sessões abertas. Em produção: `npm run admin:create:prod -- --email=...`.
+
+Depois abra http://localhost:3000/admin.
+
+## O que o painel faz
+- **Produtos**: lista com busca, cadastro, edição de dados, **preço e promoção** (com datas) e status (rascunho / à venda / inativo).
+- **Tamanhos e estoque**: adiciona tamanho, ajusta a quantidade (com motivo opcional) e ativa/desativa. O estoque nunca fica abaixo do que está reservado.
+- **Fotos (Cloudinary)**: envio de várias fotos de uma vez (até 20), direto do navegador com assinatura feita pela API. Sem texto alternativo digitado, cada foto recebe o nome do produto (editável depois). Ordem e remoção.
+- **Marcas e categorias**: cadastro simples (necessário antes do primeiro produto).
+- **Auditoria**: toda alteração grava em `audit_logs` quem fez, quando, de qual IP e o que mudou (de → para). Fica no histórico do produto e em `/admin/auditoria`.
+
+## Cloudinary
+No `backend/.env.development` (e nas variáveis da hospedagem em produção), preencha `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` (painel do Cloudinary > Settings > API Keys). Sem elas o painel funciona,
+mas o envio de fotos responde que está indisponível. A API só aceita fotos da conta e da pasta da loja (`CLOUDINARY_FOLDER`).
+
+## Segurança do login
+- Senha com scrypt; sessão em cookie `httpOnly`, `SameSite=Strict` (e `Secure` em produção), válida por 8 horas. O banco guarda só o hash do token; sair apaga a sessão na hora.
+- 5 senhas erradas na mesma conta bloqueiam **só o IP que errou** por 15 minutos (você continua entrando de outra rede); o login também tem limite de 20 tentativas por IP a cada 15 minutos.
+- Escritas no painel só aceitam JSON (proteção contra formulários de outros sites).
+
+---
+
+# Etapa 5 — Carrinho, checkout e pagamento (API)
 
 Nova migração: `005_pedidos.sql` (clientes, pedidos, itens, pagamentos, avisos de pagamento e histórico de status).
 Variáveis novas no `.env.development` e no `.env.test` (copie do `.env.example`; vazias = recurso desligado):

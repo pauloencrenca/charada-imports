@@ -24,6 +24,11 @@ const schema = z.object({
   MELHOR_ENVIO_TOKEN: z.string().optional().default(''),
   MELHOR_ENVIO_SANDBOX: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   MELHOR_ENVIO_USER_AGENT: z.string().optional().default(''), // exigido pelo Melhor Envio: "Nome da loja (email de contato)"
+  // Cloudinary (fotos dos produtos). Opcional: sem as três chaves o painel funciona, mas não envia fotos.
+  CLOUDINARY_CLOUD_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).optional(),
+  CLOUDINARY_API_KEY: z.string().min(1).optional(),
+  CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+  CLOUDINARY_FOLDER: z.string().regex(/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/).default('charada/produtos'),
 });
 
 const result = schema.safeParse(process.env);

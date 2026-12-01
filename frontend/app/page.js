@@ -1,42 +1,94 @@
-// Componente de SERVIDOR: roda no Node, não no navegador. Aqui ele consulta a API Express
-// diretamente (servidor com servidor) e mostra o resultado já pronto no HTML.
-export const dynamic = 'force-dynamic'; // sem cache: sempre o estado atual
+import Link from 'next/link';
+import { getBanners, getCategories, getProducts, safeHref } from '../lib/catalog';
+import ProductGrid from '../components/ProductGrid';
+import Benefits from '../components/Benefits';
+import BannerCarousel from '../components/BannerCarousel';
+import Marquee from '../components/Marquee';
+import HowToBuy from '../components/HowToBuy';
+import WhatsAppNotice from '../components/WhatsAppNotice';
 
-async function checkApi() {
-  const base = process.env.API_URL ?? 'http://localhost:3001';
-  try {
-    const res = await fetch(`${base}/api/health/ready`, { cache: 'no-store' });
-    return { ok: res.ok, body: await res.json() };
-  } catch {
-    return { ok: false, body: null };
-  }
-}
+export const dynamic = 'force-dynamic'; // a API não está disponível no build; dados ficam em cache por 60 s
+
+export const metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
-  const api = await checkApi();
+  let offline = false;
+  const safe = (promise, fallback) => promise.catch(() => { offline = true; return fallback; });
+  const [banners, categories, featured, latest] = await Promise.all([
+    safe(getBanners(), []),
+    safe(getCategories(), []),
+    safe(getProducts({ destaque: 1, limit: 8 }), null),
+    safe(getProducts({ limit: 8 }), null),
+  ]);
+  // Só dados simples vão para o carrossel (componente de navegador).
+  const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
+
   return (
-    <main className="page">
-      <h1>Charada Imports</h1>
-      <p className="muted">Ambiente de desenvolvimento · Etapa 1</p>
-      <section className="card">
-        <h2>Status do sistema</h2>
-        <p>
-          API:{' '}
-          <strong className={api.ok ? 'ok' : 'erro'}>
-            {api.ok ? 'conectada' : api.body ? 'respondeu, mas não está pronta' : 'indisponível'}
-          </strong>
-        </p>
-        <p>
-          Banco de dados:{' '}
-          <strong className={api.ok ? 'ok' : 'erro'}>
-            {api.ok
-              ? `ok (${api.body.migrations.applied}/${api.body.migrations.required} migrações aplicadas)`
-              : api.body?.database === 'ok'
-                ? 'migrações pendentes: rode "npm run migrate"'
-                : 'sem resposta'}
-          </strong>
-        </p>
+    <>
+      <section className="abertura revelar">
+        <p className="abertura-chamada">Charada Imports</p>
+        <h1 className="abertura-titulo">Fonte dos <span>Tênis</span></h1>
+        <p className="abertura-texto">Escolha o modelo, selecione o tamanho e finalize seu pedido pelo WhatsApp. Enviamos para todo o Brasil pelos Correios.</p>
+        <Link href="/produtos" className="botao botao-sinal">Ver todos os tênis</Link>
       </section>
-    </main>
+
+      {slides.length > 0 && <BannerCarousel banners={slides} />}
+
+      <Marquee />
+
+      {offline ? (
+        <WhatsAppNotice
+          title="Catálogo indisponível no momento"
+          text="Não conseguimos carregar os modelos agora. Enquanto isso, fale com a gente pelo WhatsApp."
+        />
+      ) : (
+        <>
+          {categories.length > 0 && (
+            <section className="secao revelar">
+              <h2 className="titulo-secao">Compre por estilo</h2>
+              <ul className="estilos">
+                {categories.map((c, i) => (
+                  <li key={c.slug}>
+                    <Link href={`/categoria/${c.slug}`} className={`estilo tom-${i % 4}`}>
+                      <span className="estilo-nome">{c.name}</span>
+                      <span className="estilo-seta">Ver modelos →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {featured?.items.length > 0 && (
+            <section className="secao revelar">
+              <h2 className="titulo-secao">Destaques</h2>
+              <ProductGrid products={featured.items} />
+            </section>
+          )}
+
+          {latest?.items.length > 0 ? (
+            <section className="secao revelar">
+              <div className="secao-titulo">
+                <h2 className="titulo-secao">Acabou de chegar</h2>
+                <Link href="/produtos" className="link-forte">Ver todos →</Link>
+              </div>
+              <ProductGrid products={latest.items} />
+            </section>
+          ) : (
+            <WhatsAppNotice
+              title="Novos modelos chegando"
+              text="Ainda estamos colocando os tênis no site. Pergunte pelo WhatsApp quais modelos e tamanhos estão disponíveis."
+            />
+          )}
+        </>
+      )}
+
+      <section className="secao revelar">
+        <h2 className="titulo-secao">Como comprar</h2>
+        <HowToBuy />
+      </section>
+
+      <section className="secao revelar"><Benefits /></section>
+    </>
   );
 }

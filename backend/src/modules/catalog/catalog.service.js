@@ -114,3 +114,19 @@ export async function listCategories({ includeDemo }) {
   );
   return rows;
 }
+
+// Banners da home: ativos e dentro das datas (NULL = sem limite). Datas em UTC.
+export async function listBanners({ includeDemo }) {
+  const where = ['active = 1', '(starts_at IS NULL OR starts_at <= UTC_TIMESTAMP())', '(ends_at IS NULL OR ends_at > UTC_TIMESTAMP())'];
+  if (!includeDemo) where.push('is_demo = 0');
+  const [rows] = await db.query(
+    `SELECT title, subtitle, cta_label, cta_url, image_url, image_alt FROM home_banners
+     WHERE ${where.join(' AND ')} ORDER BY position, id LIMIT 10`
+  );
+  return rows.map((r) => ({
+    title: r.title,
+    subtitle: r.subtitle,
+    cta: r.cta_label && r.cta_url ? { label: r.cta_label, url: r.cta_url } : null,
+    image: r.image_url ? { url: r.image_url, alt: r.image_alt } : null,
+  }));
+}
