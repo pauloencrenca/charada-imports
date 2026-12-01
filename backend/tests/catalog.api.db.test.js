@@ -175,15 +175,15 @@ test('categorias: só ativas e com produto visível', async () => {
   assert.ok(!slugs.includes(`${TAG}-vazia`));
 });
 
-test('marcas: só ativas, com produto visível; [DEMO] oculto em produção', async () => {
+test('marcas: só ativas, com produto visível e nunca [DEMO]', async () => {
   const res = await request(app).get('/api/catalog/brands');
   assert.equal(res.status, 200);
   const slugs = res.body.items.map((b) => b.slug);
   assert.ok(slugs.includes(`${TAG}-marca`) && slugs.includes(`${TAG}-marca2`));
   assert.ok(!slugs.includes(`${TAG}-marca-off`), 'marca inativa');
   assert.ok(!slugs.includes(`${TAG}-marca-vazia`), 'marca sem produto');
-  assert.ok((await listBrands({ includeDemo: true })).some((b) => b.slug === `${TAG}-marca-demo`));
-  assert.ok(!(await listBrands({ includeDemo: false })).some((b) => b.slug === `${TAG}-marca-demo`));
+  assert.ok(!slugs.includes(`${TAG}-marca-demo`), 'marca demo (a API de teste roda fora de produção)');
+  assert.ok(!(await listBrands()).some((b) => b.slug === `${TAG}-marca-demo`));
 });
 
 test('categorias por marca: só famílias com produto daquela marca', async () => {

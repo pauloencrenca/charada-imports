@@ -25,7 +25,7 @@ router.get('/categories', validate({ query: categoriesQuerySchema }), async (req
 });
 
 router.get('/brands', async (req, res) => {
-  res.json({ items: await listBrands(options) });
+  res.json({ items: await listBrands() }); // nunca [DEMO], nem em desenvolvimento
 });
 
 router.get('/banners', async (req, res) => {
