@@ -41,7 +41,7 @@ O `.env.test` deve usar `DB_NAME=charada_test` e o `.env.development`, `DB_NAME=
 ## 5. Verificação
     curl.exe -i http://localhost:3001/api/health
     curl.exe -i http://localhost:3001/api/health/ready
-Abra http://localhost:3000 (API "conectada" e "1/1 migrações aplicadas").
+Abra http://localhost:3000/status (API "conectada" e migrações aplicadas). A loja fica em http://localhost:3000.
 
 ## Dependências e versões reproduzíveis
 O `package.json` declara as dependências. O primeiro `npm install` gera o `package-lock.json`, que **fixa a versão exata**
@@ -111,3 +111,18 @@ Com as migrações aplicadas no `charada_dev`:
 - Recusa sem conectar fora de `development`, com banco que não termine em `_dev`, MySQL remoto ou sem `--confirm`;
   depois de conectar, recusa se `SELECT DATABASE()` não bater com `DB_NAME`.
 - Banners e produtos de demonstração não têm imagem: o site usa a imagem substituta.
+
+---
+
+# Etapa 3 — Vitrine (frontend)
+
+Páginas: `/` (banners, categorias, destaques, novidades), `/produtos`, `/categoria/[slug]`, `/busca?q=`,
+`/produto/[slug]`, `/status` (saúde da API, fora do Google). Ordenação e paginação pela URL (`?ordem=menor-preco&pagina=2`).
+
+- A API ganhou `GET /api/catalog/banners` (ativos e dentro das datas; `[DEMO]` oculto em produção).
+- Os dados do catálogo ficam em cache por 60 s no Next.js.
+- **SEO**: título e descrição por página, URL canônica, Open Graph, dados estruturados de produto (schema.org),
+  `/sitemap.xml` e `/robots.txt`. A busca nunca é indexada.
+- **Indexação desligada por padrão**: o site só libera o Google com `ALLOW_INDEXING=true` (variável da hospedagem
+  de produção). Sem ela, `robots.txt` bloqueia tudo e as páginas saem com `noindex`.
+- Sem carrinho ainda: a página de produto mostra tamanhos e disponibilidade, e o botão de compra fica desativado.

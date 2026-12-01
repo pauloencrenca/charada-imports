@@ -4,7 +4,7 @@ import { env } from '../../config/env.js';
 import { validate } from '../../middlewares/validate.js';
 import { AppError } from '../../utils/AppError.js';
 import { listQuerySchema, slugParamsSchema } from './catalog.schemas.js';
-import { listProducts, getProductBySlug, listCategories } from './catalog.service.js';
+import { listProducts, getProductBySlug, listCategories, listBanners } from './catalog.service.js';
 
 const router = Router();
 const options = { includeDemo: env.APP_ENV !== 'production' }; // [DEMO] nunca aparece em produção
@@ -21,6 +21,10 @@ router.get('/products/:slug', validate({ params: slugParamsSchema }), async (req
 
 router.get('/categories', async (req, res) => {
   res.json({ items: await listCategories(options) });
+});
+
+router.get('/banners', async (req, res) => {
+  res.json({ items: await listBanners(options) });
 });
 
 export default router;

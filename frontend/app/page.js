@@ -1,42 +1,67 @@
-// Componente de SERVIDOR: roda no Node, não no navegador. Aqui ele consulta a API Express
-// diretamente (servidor com servidor) e mostra o resultado já pronto no HTML.
-export const dynamic = 'force-dynamic'; // sem cache: sempre o estado atual
+import Link from 'next/link';
+import { getBanners, getCategories, getProducts, safeHref } from '../lib/catalog';
+import ProductGrid from '../components/ProductGrid';
 
-async function checkApi() {
-  const base = process.env.API_URL ?? 'http://localhost:3001';
-  try {
-    const res = await fetch(`${base}/api/health/ready`, { cache: 'no-store' });
-    return { ok: res.ok, body: await res.json() };
-  } catch {
-    return { ok: false, body: null };
-  }
-}
+export const dynamic = 'force-dynamic'; // a API não está disponível no build; dados ficam em cache por 60 s
+
+export const metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
-  const api = await checkApi();
+  const [banners, categories, featured, latest] = await Promise.all([
+    getBanners(),
+    getCategories(),
+    getProducts({ destaque: 1, limit: 8 }),
+    getProducts({ limit: 8 }),
+  ]);
+
   return (
-    <main className="page">
-      <h1>Charada Imports</h1>
-      <p className="muted">Ambiente de desenvolvimento · Etapa 1</p>
-      <section className="card">
-        <h2>Status do sistema</h2>
-        <p>
-          API:{' '}
-          <strong className={api.ok ? 'ok' : 'erro'}>
-            {api.ok ? 'conectada' : api.body ? 'respondeu, mas não está pronta' : 'indisponível'}
-          </strong>
-        </p>
-        <p>
-          Banco de dados:{' '}
-          <strong className={api.ok ? 'ok' : 'erro'}>
-            {api.ok
-              ? `ok (${api.body.migrations.applied}/${api.body.migrations.required} migrações aplicadas)`
-              : api.body?.database === 'ok'
-                ? 'migrações pendentes: rode "npm run migrate"'
-                : 'sem resposta'}
-          </strong>
-        </p>
-      </section>
-    </main>
+    <>
+      <h1 className="sr-only">Charada Imports: tênis importados</h1>
+      {banners.length > 0 && (
+        <section aria-label="Destaques da loja" className="banners">
+          {banners.map((b, i) => {
+            const href = b.cta && safeHref(b.cta.url);
+            return (
+              <article key={i} className={b.image ? 'banner banner-com-foto' : 'banner'}>
+                {b.image && <img src={b.image.url} alt={b.image.alt} loading={i === 0 ? 'eager' : 'lazy'} />}
+                <div className="banner-texto">
+                  <h2>{b.title}</h2>
+                  {b.subtitle && <p>{b.subtitle}</p>}
+                  {href && <Link href={href} className="botao">{b.cta.label}</Link>}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {categories.length > 0 && (
+        <section className="secao">
+          <h2>Categorias</h2>
+          <ul className="categorias">
+            {categories.map((c) => (
+              <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {featured?.items.length > 0 && (
+        <section className="secao">
+          <h2>Destaques</h2>
+          <ProductGrid products={featured.items} />
+        </section>
+      )}
+
+      {latest?.items.length > 0 && (
+        <section className="secao">
+          <div className="secao-titulo">
+            <h2>Novidades</h2>
+            <Link href="/produtos">Ver todos →</Link>
+          </div>
+          <ProductGrid products={latest.items} />
+        </section>
+      )}
+    </>
   );
 }
