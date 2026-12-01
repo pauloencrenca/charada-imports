@@ -53,6 +53,7 @@ try {
   const [[row]] = await conn.query('SELECT id FROM admin_users WHERE email = ?', [email]);
   // Senha trocada: encerra as sessões abertas dessa conta.
   await conn.query('DELETE FROM admin_sessions WHERE admin_user_id = ?', [row.id]);
+  await conn.query('DELETE FROM admin_login_attempts WHERE admin_user_id = ?', [row.id]); // desbloqueia todos os IPs
   await conn.query("INSERT INTO audit_logs (admin_user_id, action, entity, entity_id) VALUES (?, ?, 'admin_user', ?)",
     [row.id, r.affectedRows === 1 ? 'admin.create' : 'admin.password_reset', String(row.id)]);
   console.log(`${r.affectedRows === 1 ? 'Admin criado' : 'Senha atualizada'}: ${email} (banco ${env.DB_NAME}).`);

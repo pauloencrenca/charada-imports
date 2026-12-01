@@ -140,5 +140,5 @@ mas o envio de fotos responde que está indisponível. A API só aceita fotos da
 
 ## Segurança do login
 - Senha com scrypt; sessão em cookie `httpOnly`, `SameSite=Strict` (e `Secure` em produção), válida por 8 horas. O banco guarda só o hash do token; sair apaga a sessão na hora.
-- 5 senhas erradas bloqueiam a conta por 15 minutos; o login também tem limite de 20 tentativas por IP a cada 15 minutos.
+- 5 senhas erradas na mesma conta bloqueiam **só o IP que errou** por 15 minutos (você continua entrando de outra rede); o login também tem limite de 20 tentativas por IP a cada 15 minutos.
 - Escritas no painel só aceitam JSON (proteção contra formulários de outros sites).

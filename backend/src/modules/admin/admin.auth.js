@@ -1,5 +1,5 @@
 // Login do painel: senha (scrypt) + sessão em cookie httpOnly. O banco guarda só o hash do token.
-// Proteções: bloqueio após MAX_FAILED tentativas erradas, cookie SameSite=Strict e, em escrita,
+// Proteções: bloqueio do IP após MAX_FAILED tentativas erradas na mesma conta, cookie SameSite=Strict e, em escrita,
 // exigência de JSON (um formulário de outro site não consegue enviar JSON sem passar pelo CORS).
 import { randomBytes, createHash } from 'node:crypto';
 import { db } from '../../config/db.js';
@@ -21,23 +21,26 @@ const unauthorized = () => new AppError(401, 'Faça login para continuar', { cod
 const badLogin = () => new AppError(401, 'E-mail ou senha incorretos', { code: 'invalid_credentials' });
 
 export async function login({ email, password }, ip) {
-  const [[admin]] = await db.query(
-    'SELECT id, email, password_hash, active, failed_logins, locked_until, locked_until > UTC_TIMESTAMP() AS locked FROM admin_users WHERE email = ?',
-    [email]
-  );
+  const [[admin]] = await db.query('SELECT id, email, password_hash, active FROM admin_users WHERE email = ?', [email]);
   const ok = await verifyPassword(password, admin?.password_hash ?? DUMMY_HASH);
   if (!admin || !admin.active) throw badLogin();
-  if (admin.locked) {
+  // O bloqueio vale para a dupla conta + IP: outro IP (o dono em outra rede) continua entrando.
+  const ipKey = String(ip ?? '');
+  const [[attempt]] = await db.query(
+    'SELECT failed, locked_until > UTC_TIMESTAMP() AS locked FROM admin_login_attempts WHERE admin_user_id = ? AND ip = ?',
+    [admin.id, ipKey]
+  );
+  if (attempt?.locked) {
     throw new AppError(423, `Acesso bloqueado por excesso de tentativas. Tente de novo em até ${LOCK_MINUTES} minutos.`, { code: 'locked' });
   }
   if (!ok) {
-    const lock = admin.failed_logins + 1 >= MAX_FAILED;
-    // Ao bloquear, o contador zera: depois do bloqueio a pessoa tem de novo MAX_FAILED tentativas.
-    if (lock) {
-      await db.query('UPDATE admin_users SET failed_logins = 0, locked_until = UTC_TIMESTAMP() + INTERVAL ? MINUTE WHERE id = ?', [LOCK_MINUTES, admin.id]);
-    } else {
-      await db.query('UPDATE admin_users SET failed_logins = failed_logins + 1 WHERE id = ?', [admin.id]);
-    }
+    const lock = (attempt?.failed ?? 0) + 1 >= MAX_FAILED;
+    // Ao bloquear, o contador zera: depois do bloqueio o IP tem de novo MAX_FAILED tentativas.
+    await db.query(
+      `INSERT INTO admin_login_attempts (admin_user_id, ip, failed, locked_until) VALUES (?, ?, ?, ${lock ? 'UTC_TIMESTAMP() + INTERVAL ? MINUTE' : 'NULL'})
+       ON DUPLICATE KEY UPDATE failed = VALUES(failed), locked_until = VALUES(locked_until)`,
+      lock ? [admin.id, ipKey, 0, LOCK_MINUTES] : [admin.id, ipKey, (attempt?.failed ?? 0) + 1]
+    );
     await recordAudit(db, { adminId: admin.id, ip }, lock ? 'admin.locked' : 'admin.login_failed', 'admin_user', admin.id);
     throw badLogin();
   }
@@ -47,7 +50,8 @@ export async function login({ email, password }, ip) {
     'INSERT INTO admin_sessions (token_hash, admin_user_id, expires_at, ip) VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL ? HOUR, ?)',
     [hashToken(token), admin.id, SESSION_HOURS, ip]
   );
-  await db.query('UPDATE admin_users SET failed_logins = 0, locked_until = NULL, last_login_at = UTC_TIMESTAMP() WHERE id = ?', [admin.id]);
+  await db.query('UPDATE admin_users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [admin.id]);
+  await db.query('DELETE FROM admin_login_attempts WHERE admin_user_id = ? AND ip = ?', [admin.id, ipKey]);
   // Limpeza oportunista de sessões vencidas (evita a tabela crescer para sempre).
   await db.query('DELETE FROM admin_sessions WHERE expires_at < UTC_TIMESTAMP() LIMIT 100');
   await recordAudit(db, { adminId: admin.id, ip }, 'admin.login', 'admin_user', admin.id);

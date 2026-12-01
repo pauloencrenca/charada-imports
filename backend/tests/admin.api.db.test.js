@@ -13,6 +13,7 @@ await assertPoolIsTestDatabase(db);
 
 // Painel administrativo contra o MySQL real (charada_test). Limpa só o que criou (ids + prefixo).
 const app = createApp();
+app.set('trust proxy', true); // permite simular IPs diferentes com X-Forwarded-For
 const TAG = `zz-admin-${process.pid}-${Date.now()}`;
 const EMAIL = `${TAG}@teste.local`;
 const LOCKED_EMAIL = `${TAG}-lock@teste.local`;
@@ -64,15 +65,14 @@ test('sem login o painel responde 401', async () => {
   assert.equal(res.status, 401);
 });
 
-test('senha errada responde 401 e fica no log; 5 erros bloqueiam a conta', async () => {
-  for (let i = 0; i < 5; i++) {
-    const res = await request(app).post('/api/admin/auth/login').send({ email: LOCKED_EMAIL, password: 'errada' });
-    assert.equal(res.status, 401);
-  }
+test('5 senhas erradas bloqueiam só o IP que errou; o dono entra de outro IP', async () => {
+  const loginFrom = (ip, password) =>
+    request(app).post('/api/admin/auth/login').set('X-Forwarded-For', ip).send({ email: LOCKED_EMAIL, password });
+  for (let i = 0; i < 5; i++) assert.equal((await loginFrom('203.0.113.9', 'errada')).status, 401);
   assert.ok(await lastAudit('admin.login_failed', created.admins[1]));
   assert.ok(await lastAudit('admin.locked', created.admins[1]));
-  const res = await request(app).post('/api/admin/auth/login').send({ email: LOCKED_EMAIL, password: PASSWORD });
-  assert.equal(res.status, 423); // bloqueada mesmo com a senha certa
+  assert.equal((await loginFrom('203.0.113.9', PASSWORD)).status, 423); // IP do atacante: bloqueado mesmo com a senha certa
+  assert.equal((await loginFrom('198.51.100.7', PASSWORD)).status, 200); // outro IP: entra normalmente
 });
 
 test('e-mail inexistente responde igual a senha errada', async () => {
