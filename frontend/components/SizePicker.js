@@ -1,20 +1,31 @@
 'use client';
 // Escolha do tamanho e da quantidade na página de produto. Só os tamanhos com estoque podem ser
 // escolhidos; depois o par vai para a sacola. O WhatsApp fica só para dúvidas.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { cartWith, readCart, writeCart, shopApi, toItems, sizeLabel, MAX_QTY } from '../lib/shop';
+import { cartWith, readCart, writeCart, shopApi, toItems, sizeLabel, brl, MAX_QTY } from '../lib/shop';
 import { whatsappUrl } from '../lib/whatsapp';
 import WhatsAppIcon from './WhatsAppIcon';
 
 export default function SizePicker({ product }) {
-  const { name, variants } = product;
+  const { name, variants, priceCents } = product;
   const [variant, setVariant] = useState(null);
   const [qty, setQty] = useState(1);
   const [result, setResult] = useState(null); // { ok, text }
   const [adding, setAdding] = useState(false);
   const [inCart, setInCart] = useState(0); // pares deste tamanho já na sacola
   const available = variants.filter((v) => v.available);
+  const mainButton = useRef(null);
+  const sizes = useRef(null);
+  const [showBar, setShowBar] = useState(false);
+
+  // Barra fixa no celular: aparece quando o botão principal sai da tela.
+  useEffect(() => {
+    if (!mainButton.current) return;
+    const io = new IntersectionObserver(([e]) => setShowBar(!e.isIntersecting));
+    io.observe(mainButton.current);
+    return () => io.disconnect();
+  }, []);
 
   if (available.length === 0) {
     return (
@@ -68,7 +79,7 @@ export default function SizePicker({ product }) {
 
   return (
     <div className="pedido">
-      <fieldset className="tamanhos-escolha">
+      <fieldset className="tamanhos-escolha" ref={sizes}>
         <legend className="rotulo">{variant ? `Tamanho escolhido: ${sizeLabel(variant.size)}` : 'Escolha seu tamanho'}</legend>
         <div className="tamanhos">
           {variants.map((v) => (
@@ -96,9 +107,20 @@ export default function SizePicker({ product }) {
         </div>
       </div>
       {variant && maxQty < 1 && <p className="pedido-aviso">Você já tem {MAX_QTY} pares deste tamanho na sacola, o máximo por tamanho.</p>}
-      <button type="button" className={`botao botao-sinal botao-largo${adding ? ' carregando' : ''}`} disabled={!variant || adding || maxQty < 1} aria-busy={adding} onClick={adicionar}>
+      <button ref={mainButton} type="button" className={`botao botao-sinal botao-largo${adding ? ' carregando' : ''}`} disabled={!variant || adding || maxQty < 1} aria-busy={adding} onClick={adicionar}>
         {adding ? 'Adicionando…' : variant ? 'Adicionar à sacola' : 'Escolha um tamanho'}
       </button>
+      <div className={`barra-compra${showBar ? ' visivel' : ''}`} aria-hidden={!showBar}>
+        <p className="barra-compra-preco">
+          <strong>{brl(priceCents)}</strong>
+          <span>{variant ? `Tam. ${sizeLabel(variant.size)} · ${qty} ${qty === 1 ? 'par' : 'pares'}` : 'Escolha o tamanho'}</span>
+        </p>
+        {variant && maxQty >= 1 ? (
+          <button type="button" className="botao botao-sinal" tabIndex={showBar ? 0 : -1} disabled={adding} onClick={adicionar}>{adding ? 'Adicionando…' : 'Adicionar à sacola'}</button>
+        ) : (
+          <button type="button" className="botao botao-sinal" tabIndex={showBar ? 0 : -1} onClick={() => { sizes.current?.scrollIntoView({ block: 'center' }); sizes.current?.querySelector('input:not(:disabled)')?.focus({ preventScroll: true }); }}>Escolher tamanho</button>
+        )}
+      </div>
       {/* Região sempre presente: leitores de tela anunciam a mensagem quando ela muda; ela não some sozinha. */}
       <div aria-live="polite" role="status">
         {result && (

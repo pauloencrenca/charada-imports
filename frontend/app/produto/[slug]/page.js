@@ -57,7 +57,7 @@ export default async function Produto({ params }) {
           <Price product={p} large />
           {p.shortDescription && <p>{p.shortDescription}</p>}
 
-          <SizePicker product={{ name: p.name, variants: p.variants }} />
+          <SizePicker product={{ name: p.name, variants: p.variants, priceCents: p.salePriceCents ?? p.priceCents }} />
           <ul className="garantias">
             <li>Enviamos para todo o Brasil pelos Correios</li>
             <li>Pagamento por Pix ou cartão, com ambiente seguro do Mercado Pago</li>
