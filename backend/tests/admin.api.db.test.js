@@ -75,6 +75,14 @@ test('5 senhas erradas bloqueiam só o IP que errou; o dono entra de outro IP', 
   assert.equal((await loginFrom('198.51.100.7', PASSWORD)).status, 200); // outro IP: entra normalmente
 });
 
+test('tentativas erradas simultâneas também bloqueiam o IP (contagem atômica)', async () => {
+  const loginFrom = (password) =>
+    request(app).post('/api/admin/auth/login').set('X-Forwarded-For', '203.0.113.50').send({ email: LOCKED_EMAIL, password });
+  const statuses = (await Promise.all(Array.from({ length: 8 }, () => loginFrom('errada')))).map((r) => r.status);
+  assert.ok(statuses.every((s) => s === 401 || s === 423), statuses.join(','));
+  assert.equal((await loginFrom(PASSWORD)).status, 423);
+});
+
 test('e-mail inexistente responde igual a senha errada', async () => {
   const res = await request(app).post('/api/admin/auth/login').send({ email: `${TAG}-nao@teste.local`, password: 'x' });
   assert.equal(res.status, 401);

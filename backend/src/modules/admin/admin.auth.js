@@ -27,20 +27,24 @@ export async function login({ email, password }, ip) {
   // O bloqueio vale para a dupla conta + IP: outro IP (o dono em outra rede) continua entrando.
   const ipKey = String(ip ?? '');
   const [[attempt]] = await db.query(
-    'SELECT failed, locked_until > UTC_TIMESTAMP() AS locked FROM admin_login_attempts WHERE admin_user_id = ? AND ip = ?',
+    'SELECT locked_until > UTC_TIMESTAMP() AS locked FROM admin_login_attempts WHERE admin_user_id = ? AND ip = ?',
     [admin.id, ipKey]
   );
   if (attempt?.locked) {
     throw new AppError(423, `Acesso bloqueado por excesso de tentativas. Tente de novo em até ${LOCK_MINUTES} minutos.`, { code: 'locked' });
   }
   if (!ok) {
-    const lock = (attempt?.failed ?? 0) + 1 >= MAX_FAILED;
-    // Ao bloquear, o contador zera: depois do bloqueio o IP tem de novo MAX_FAILED tentativas.
+    // Contagem atômica no banco: tentativas simultâneas não sobrescrevem umas às outras.
     await db.query(
-      `INSERT INTO admin_login_attempts (admin_user_id, ip, failed, locked_until) VALUES (?, ?, ?, ${lock ? 'UTC_TIMESTAMP() + INTERVAL ? MINUTE' : 'NULL'})
-       ON DUPLICATE KEY UPDATE failed = VALUES(failed), locked_until = VALUES(locked_until)`,
-      lock ? [admin.id, ipKey, 0, LOCK_MINUTES] : [admin.id, ipKey, (attempt?.failed ?? 0) + 1]
+      'INSERT INTO admin_login_attempts (admin_user_id, ip, failed) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE failed = failed + 1',
+      [admin.id, ipKey]
     );
+    // Ao bloquear, o contador zera: depois do bloqueio o IP tem de novo MAX_FAILED tentativas.
+    const [locked] = await db.query(
+      'UPDATE admin_login_attempts SET failed = 0, locked_until = UTC_TIMESTAMP() + INTERVAL ? MINUTE WHERE admin_user_id = ? AND ip = ? AND failed >= ?',
+      [LOCK_MINUTES, admin.id, ipKey, MAX_FAILED]
+    );
+    const lock = locked.affectedRows > 0;
     await recordAudit(db, { adminId: admin.id, ip }, lock ? 'admin.locked' : 'admin.login_failed', 'admin_user', admin.id);
     throw badLogin();
   }
