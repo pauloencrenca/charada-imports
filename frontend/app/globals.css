@@ -57,14 +57,18 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .logo { display: inline-flex; align-items: center; text-decoration: none; color: #fff; }
 .logo-img { height: 44px; width: auto; }
 .logo-pequeno .logo-img { height: 36px; }
-.logo-texto { font-family: var(--titulo); font-weight: 900; text-transform: uppercase; font-size: 22px; letter-spacing: 0.01em; line-height: 1; white-space: nowrap; }
-.logo-imports { font-family: var(--fonte-texto), sans-serif; font-weight: 400; text-transform: none; font-size: 0.8em; letter-spacing: 0; }
-.logo-pequeno .logo-texto { font-size: 19px; }
+/* Logo em texto: CHARADA largo e pesado + "Imports" manuscrito, como no Instagram */
+.logo-texto { font-family: var(--titulo); font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: clamp(24px, 6vw, 34px); letter-spacing: 0.01em; line-height: 1; white-space: nowrap; text-shadow: 0 0 18px rgb(255 255 255 / 0.18); }
+.logo-imports { font-family: var(--fonte-script), cursive; font-weight: 400; text-transform: none; font-stretch: normal; font-size: 0.72em; letter-spacing: 0; margin-left: 0.18em; text-shadow: none; }
+.logo-pequeno .logo-texto { font-size: 22px; }
 
 /* Topo */
 .faixa { background: var(--sinal); color: #fff; font-weight: 600; letter-spacing: 0.02em; font-size: 13px; text-align: center; padding: 8px 16px; }
 .topo { background: var(--papel); border-bottom: 1px solid var(--borda); }
 .topo-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding-top: 16px; padding-bottom: 16px; }
+/* Cabeçalho mais largo que o conteúdo: o logo fica mais no começo da tela */
+.topo .topo-linha { max-width: 1440px; padding-left: clamp(16px, 3vw, 40px); padding-right: clamp(16px, 3vw, 40px); }
+.topo .logo { margin-right: auto; }
 .menu { order: 3; width: 100%; }
 .menu ul { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .menu a { display: block; white-space: nowrap; text-decoration: none; font-size: 14px; padding: 9px 16px; border: 1px solid var(--borda-forte); border-radius: 999px; }
@@ -76,6 +80,7 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); }
 .busca:focus-within { border-color: var(--tinta); }
 @media (min-width: 1000px) {
+  .topo .logo { margin-right: clamp(24px, 4vw, 72px); }
   .menu { order: 0; width: auto; }
   .menu ul { gap: 24px; }
   .menu a { border: 0; padding: 4px 0; font-weight: 500; font-size: 15px; }
