@@ -69,6 +69,8 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .menu a { display: block; white-space: nowrap; text-decoration: none; font-size: 14px; padding: 9px 16px; border: 1px solid var(--borda-forte); border-radius: 999px; }
 .menu a:hover { border-color: var(--tinta); }
 .menu-oferta { color: var(--oferta-texto); }
+.menu-marca { font-weight: 700; }
+.familias { margin-bottom: 20px; }
 .busca { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; background: var(--branco); border: 1px solid var(--borda); border-radius: 999px; padding: 0 16px; height: 46px; color: var(--suave); }
 .busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); }
 .busca:focus-within { border-color: var(--tinta); }

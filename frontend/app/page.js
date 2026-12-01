@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBanners, getCategories, getProducts, safeHref } from '../lib/catalog';
+import { getBanners, getBrands, getCategories, getProducts, safeHref } from '../lib/catalog';
 import ProductGrid from '../components/ProductGrid';
 import Benefits from '../components/Benefits';
 import BannerCarousel from '../components/BannerCarousel';
@@ -14,8 +14,9 @@ export const metadata = { alternates: { canonical: '/' } };
 export default async function Home() {
   let offline = false;
   const safe = (promise, fallback) => promise.catch(() => { offline = true; return fallback; });
-  const [banners, categories, featured, latest] = await Promise.all([
+  const [banners, brands, categories, featured, latest] = await Promise.all([
     safe(getBanners(), []),
+    safe(getBrands(), []),
     safe(getCategories(), []),
     safe(getProducts({ destaque: 1, limit: 8 }), null),
     safe(getProducts({ limit: 8 }), null),
@@ -43,9 +44,25 @@ export default async function Home() {
         />
       ) : (
         <>
+          {brands.length > 0 && (
+            <section className="secao revelar">
+              <h2 className="titulo-secao">Marcas</h2>
+              <ul className="estilos">
+                {brands.map((b, i) => (
+                  <li key={b.slug}>
+                    <Link href={`/marca/${b.slug}`} className={`estilo tom-${(i + 2) % 4}`}>
+                      <span className="estilo-nome">{b.name}</span>
+                      <span className="estilo-seta">Ver modelos →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {categories.length > 0 && (
             <section className="secao revelar">
-              <h2 className="titulo-secao">Compre por estilo</h2>
+              <h2 className="titulo-secao">Compre por modelo</h2>
               <ul className="estilos">
                 {categories.map((c, i) => (
                   <li key={c.slug}>

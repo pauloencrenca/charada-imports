@@ -69,7 +69,12 @@ export async function listProducts(filters, { includeDemo }) {
   }
   if (filters.minPriceCents !== undefined) { where.push(`${EFFECTIVE_PRICE} >= ?`); params.push(filters.minPriceCents); }
   if (filters.maxPriceCents !== undefined) { where.push(`${EFFECTIVE_PRICE} <= ?`); params.push(filters.maxPriceCents); }
-  if (filters.search) { where.push('p.name LIKE ?'); params.push(`%${escapeLike(filters.search)}%`); }
+  if (filters.search) {
+    // nome do produto (modelo + cor), marca ou família (categoria)
+    const like = `%${escapeLike(filters.search)}%`;
+    where.push('(p.name LIKE ? OR b.name LIKE ? OR c.name LIKE ?)');
+    params.push(like, like, like);
+  }
   if (filters.featured) where.push('p.is_featured = 1');
 
   const whereSql = `WHERE ${where.join(' AND ')}`;
@@ -106,12 +111,27 @@ export async function getProductBySlug(slug, { includeDemo }) {
 }
 
 // Só categorias com ao menos um produto visível (sem páginas vazias no menu).
-export async function listCategories({ includeDemo }) {
+// Com `brand` (slug): só as famílias que têm produto visível dessa marca.
+export async function listCategories({ includeDemo }, brand) {
   const where = [...visibleWhere(includeDemo), 'p.category_id = c.id'];
+  const params = [];
+  if (brand) { where.push('b.slug = ?'); params.push(brand); }
   const [rows] = await db.query(
     `SELECT c.name, c.slug FROM categories c
      WHERE EXISTS (SELECT 1 FROM products p JOIN brands b ON b.id = p.brand_id WHERE ${where.join(' AND ')})
-     ORDER BY c.position, c.name`
+     ORDER BY c.position, c.name`,
+    params
+  );
+  return rows;
+}
+
+// Só marcas ativas com ao menos um produto visível (e sem [DEMO] em produção).
+export async function listBrands({ includeDemo }) {
+  const where = [...visibleWhere(includeDemo), 'p.brand_id = b.id'];
+  const [rows] = await db.query(
+    `SELECT b.name, b.slug FROM brands b
+     WHERE EXISTS (SELECT 1 FROM products p JOIN categories c ON c.id = p.category_id WHERE ${where.join(' AND ')})
+     ORDER BY b.name`
   );
   return rows;
 }
