@@ -4,44 +4,55 @@ import { useState } from 'react';
 import { api, errorText } from '../../lib';
 
 const MAX_MB = 10;
+const MAX_FILES = 20;
 
 export default function Images({ product, onChange }) {
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(''); // "3 de 10" durante o envio
 
+  // Várias fotos de uma vez, uma depois da outra. Sem texto digitado, usa o nome do produto (editável depois em "Texto").
   async function enviar(e) {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const file = f.get('file');
-    if (!file?.size) return setError('Escolha uma foto');
-    if (file.size > MAX_MB * 1024 * 1024) return setError(`A foto deve ter até ${MAX_MB} MB`);
-    setBusy(true);
+    const files = f.getAll('file').filter((file) => file?.size);
+    if (!files.length) return setError('Escolha ao menos uma foto');
+    if (files.length > MAX_FILES) return setError(`Envie até ${MAX_FILES} fotos por vez`);
+    const big = files.find((file) => file.size > MAX_MB * 1024 * 1024);
+    if (big) return setError(`"${big.name}" passa de ${MAX_MB} MB`);
+    const altText = String(f.get('altText') ?? '').trim() || product.name;
     setError('');
+    let position = product.images.length;
+    let done = 0;
     try {
-      const sig = await api('/uploads/signature', { method: 'POST', body: {} });
-      const up = new FormData();
-      up.append('file', file);
-      up.append('api_key', sig.apiKey);
-      up.append('timestamp', String(sig.timestamp));
-      up.append('folder', sig.folder);
-      up.append('signature', sig.signature);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: 'POST', body: up });
-      const uploaded = await res.json();
-      if (!res.ok) throw new Error(uploaded?.error?.message ?? 'Falha no envio ao Cloudinary');
-      const p = await api(`/products/${product.id}/images`, {
-        method: 'POST',
-        body: {
-          publicId: uploaded.public_id, url: uploaded.secure_url, altText: f.get('altText'),
-          width: uploaded.width, height: uploaded.height, position: product.images.length,
-        },
-      });
-      onChange(p);
+      const sig = await api('/uploads/signature', { method: 'POST', body: {} }); // vale para o lote todo (Cloudinary aceita por 1 hora)
+      for (const file of files) {
+        setProgress(`${done + 1} de ${files.length}`);
+        const up = new FormData();
+        up.append('file', file);
+        up.append('api_key', sig.apiKey);
+        up.append('timestamp', String(sig.timestamp));
+        up.append('folder', sig.folder);
+        up.append('signature', sig.signature);
+        const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: 'POST', body: up });
+        const uploaded = await res.json();
+        if (!res.ok) throw new Error(`"${file.name}": ${uploaded?.error?.message ?? 'falha no envio ao Cloudinary'}`);
+        const p = await api(`/products/${product.id}/images`, {
+          method: 'POST',
+          body: {
+            publicId: uploaded.public_id, url: uploaded.secure_url, altText,
+            width: uploaded.width, height: uploaded.height, position: position++,
+          },
+        });
+        onChange(p);
+        done++;
+      }
       form.reset();
     } catch (err) {
-      setError(err.status ? errorText(err) : err.message);
+      const msg = err.status ? errorText(err) : err.message;
+      setError(done ? `${done} de ${files.length} foto(s) enviadas. Parou em: ${msg}` : msg);
     } finally {
-      setBusy(false);
+      setProgress('');
     }
   }
 
@@ -84,9 +95,9 @@ export default function Images({ product, onChange }) {
         </ul>
       )}
       <form onSubmit={enviar} className="stack">
-        <label>Foto<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
-        <label>Texto alternativo (obrigatório)<input name="altText" required maxLength={160} placeholder="Ex.: Tênis branco visto de lado" /></label>
-        <button type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Enviar foto'}</button>
+        <label>Fotos (pode escolher várias)<input name="file" type="file" accept="image/jpeg,image/png,image/webp" multiple required /></label>
+        <label>Texto alternativo<input name="altText" maxLength={160} placeholder={`Vazio = "${product.name}" (dá para ajustar cada foto depois em "Texto")`} /></label>
+        <button type="submit" disabled={Boolean(progress)}>{progress ? `Enviando ${progress}…` : 'Enviar fotos'}</button>
       </form>
       {error && <p className="erro" role="alert">{error}</p>}
     </div>

@@ -144,7 +144,7 @@ Depois abra http://localhost:3000/admin.
 ## O que o painel faz
 - **Produtos**: lista com busca, cadastro, edição de dados, **preço e promoção** (com datas) e status (rascunho / à venda / inativo).
 - **Tamanhos e estoque**: adiciona tamanho, ajusta a quantidade (com motivo opcional) e ativa/desativa. O estoque nunca fica abaixo do que está reservado.
-- **Fotos (Cloudinary)**: envio direto do navegador com assinatura feita pela API, texto alternativo obrigatório, ordem e remoção.
+- **Fotos (Cloudinary)**: envio de várias fotos de uma vez (até 20), direto do navegador com assinatura feita pela API. Sem texto alternativo digitado, cada foto recebe o nome do produto (editável depois). Ordem e remoção.
 - **Marcas e categorias**: cadastro simples (necessário antes do primeiro produto).
 - **Auditoria**: toda alteração grava em `audit_logs` quem fez, quando, de qual IP e o que mudou (de → para). Fica no histórico do produto e em `/admin/auditoria`.
 
