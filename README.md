@@ -2,102 +2,112 @@
 
 Requisitos: **Node.js 26 LTS**, **MySQL 8**, VS Code. Todos os comandos são para **Windows PowerShell**, um por linha.
 
-> Este ZIP não inclui `node_modules` nem arquivos `.env` preenchidos. As dependências serão instaladas no seu computador.
-
 ## 1. Conferir ferramentas
-
-```powershell
-node --version
-npm --version
-mysql --version
-```
-
+    node --version
+    npm --version
+    mysql --version
 Se `mysql` não for reconhecido, use o caminho completo, por exemplo:
-
-```powershell
-& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" --version
-```
+`& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" --version`
 
 ## 2. MySQL: criar os bancos e um usuário limitado
+São dois bancos separados: `charada_dev` (desenvolvimento) e `charada_test` (testes automatizados).
+Crie também um usuário que só enxerga esses dois bancos (mais seguro que usar o `root` no projeto).
+Troque `SUA_SENHA_FORTE` (evite os caracteres `$` e `'`):
 
-São dois bancos separados: `charada_dev` (desenvolvimento) e `charada_test` (testes automatizados). Crie também um usuário que só acessa esses dois bancos; não use `root` na aplicação.
+    mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS charada_dev CHARACTER SET utf8mb4; CREATE DATABASE IF NOT EXISTS charada_test CHARACTER SET utf8mb4;"
+    mysql -u root -p -e "CREATE USER IF NOT EXISTS 'charada'@'localhost' IDENTIFIED BY 'SUA_SENHA_FORTE'; GRANT ALL PRIVILEGES ON charada_dev.* TO 'charada'@'localhost'; GRANT ALL PRIVILEGES ON charada_test.* TO 'charada'@'localhost'; FLUSH PRIVILEGES;"
+Conferir:
 
-Troque `SUA_SENHA_FORTE` por uma senha sua. Evite os caracteres `$` e `'` neste primeiro setup para facilitar o uso no PowerShell.
-
-```powershell
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS charada_dev CHARACTER SET utf8mb4; CREATE DATABASE IF NOT EXISTS charada_test CHARACTER SET utf8mb4;"
-mysql -u root -p -e "CREATE USER IF NOT EXISTS 'charada'@'localhost' IDENTIFIED BY 'SUA_SENHA_FORTE'; GRANT ALL PRIVILEGES ON charada_dev.* TO 'charada'@'localhost'; GRANT ALL PRIVILEGES ON charada_test.* TO 'charada'@'localhost'; FLUSH PRIVILEGES;"
-mysql -u charada -p -e "SHOW DATABASES;"
-```
+    mysql -u charada -p -e "SHOW DATABASES;"
 
 ## 3. Backend (terminal 1)
+    cd backend
+    npm install
+    Copy-Item .env.example .env.development
+    Copy-Item .env.test.example .env.test
+Edite os dois arquivos (`code .env.development`, `code .env.test`): `DB_USER=charada` e `DB_PASSWORD=` a senha do passo 2.
+O `.env.test` deve usar `DB_NAME=charada_test` e o `.env.development`, `DB_NAME=charada_dev`.
 
-```powershell
-cd backend
-npm ci
-Copy-Item .env.example .env.development
-Copy-Item .env.test.example .env.test
-```
-
-Abra os dois arquivos e preencha `DB_USER=charada` e `DB_PASSWORD=` com a senha criada no passo 2. Confira também:
-- `.env.development`: `APP_ENV=development` e `DB_NAME=charada_dev`.
-- `.env.test`: `APP_ENV=test` e `DB_NAME=charada_test`.
-
-Depois execute:
-
-```powershell
-npm run migrate
-npm test
-npm run dev
-```
-
-`npm ci` usa o `package-lock.json` versionado e instala versões reproduzíveis. O `package.json` e o lock do backend foram alinhados nesta revisão. Se o `npm ci` apontar divergência, pare e envie o erro completo; não apague o lock para contornar o problema.
+    npm run migrate
+    npm test
+    npm run dev
 
 ## 4. Frontend (terminal 2)
-
-Em outro terminal do VS Code, a partir da pasta raiz do projeto:
-
-```powershell
-cd frontend
-npm install
-Copy-Item .env.example .env.local
-npm run dev
-```
-
-O primeiro `npm install` gera `frontend/package-lock.json`. Depois de gerar, mantenha esse arquivo no projeto e no Git. Nas instalações seguintes, use `npm ci` no frontend também.
+    cd frontend
+    npm install
+    Copy-Item .env.example .env.local
+    npm run dev
 
 ## 5. Verificação
+    curl.exe -i http://localhost:3001/api/health
+    curl.exe -i http://localhost:3001/api/health/ready
+Abra http://localhost:3000 (API "conectada" e "1/1 migrações aplicadas").
 
-Com backend e frontend em execução, abra um terceiro terminal:
+## Dependências e versões reproduzíveis
+O `package.json` declara as dependências. O primeiro `npm install` gera o `package-lock.json`, que **fixa a versão exata**
+de cada pacote. **Faça commit dos dois `package-lock.json`.** Depois disso, use `npm ci` (instala exatamente o que está no lock
+e falha se houver divergência) em outro computador, na CI e na hospedagem. O `.npmrc` (`save-exact=true`) faz novos pacotes
+serem gravados com versão exata. Atualizar versões é uma decisão consciente: `npm update` e depois rodar os testes.
 
-```powershell
-curl.exe -i http://localhost:3001/api/health
-curl.exe -i http://localhost:3001/api/health/ready
-```
-
-Abra `http://localhost:3000`. A página de diagnóstico deve mostrar API conectada e todas as migrações aplicadas (neste início, `1/1`).
-
-## 6. Ambientes e segurança
-
-- `npm test` usa `APP_ENV=test`, banco terminado em `_test` e MySQL local. A configuração recusa outro nome de banco para evitar atingir dados de desenvolvimento ou produção.
-- `npm run migrate` exige `APP_ENV=development`; `migrate:test` exige `test`; `migrate:prod` exige `production`.
-- O script de migração não cria bancos nem apaga tabelas.
-- Não envie `.env.development`, `.env.test` ou `.env.local` ao Git. Os arquivos `.env.example` são modelos sem segredos.
-- Produção não deve usar arquivo `.env` versionado: configure as variáveis diretamente na hospedagem.
+## Segurança dos ambientes
+- `npm test` só roda com `APP_ENV=test`, banco terminado em `_test` e MySQL local; qualquer outra combinação aborta.
+- `npm run migrate` só roda com `APP_ENV=development`; `migrate:test` só com `test`; `migrate:prod` só com `production`
+  (cada script declara `--expect=` e recusa se o ambiente carregado for outro).
+- O script de migração não cria bancos nem apaga nada.
+- Produção não usa arquivo `.env`: as variáveis ficam na hospedagem (veja `.env.example` para a lista).
 
 | Ambiente | Banco | Configuração |
 |---|---|---|
-| Desenvolvimento | `charada_dev` | `backend/.env.development` |
-| Testes | `charada_test` | `backend/.env.test` |
-| Produção | definido na hospedagem | variáveis da plataforma |
+| Desenvolvimento | charada_dev | `backend/.env.development` |
+| Testes | charada_test | `backend/.env.test` |
+| Produção | definido na hospedagem | variáveis de ambiente da plataforma |
 
-## 7. Problemas comuns
-
+## Problemas comuns
 - `Access denied`: usuário/senha do `.env` não conferem com o passo 2.
-- `Unknown database`: faltou criar o banco no passo 2.
-- `A porta 3001 já está em uso`: feche o outro processo ou altere `PORT` no `.env.development`.
-- `npm ci` falha: envie o erro completo; não exclua `package-lock.json` sem entender a causa.
+- `O banco "..." não existe`: faltou o passo 2.
+- `A porta 3001 já está em uso`: feche o outro processo ou mude `PORT`.
 
-## 8. Limites desta etapa
+---
 
-Esta etapa entrega a estrutura inicial, conexão com MySQL, migração-base, endpoints de saúde e testes de fundação. Ela ainda não contém catálogo, checkout, painel administrativo, Mercado Pago ou Melhor Envio. Essas funcionalidades entram nas etapas seguintes, após a validação desta base.
+# Etapa 2 · Parte 2.1 — Fundação do catálogo
+
+Novas migrações: `002_catalogo.sql` e `003_home_banners.sql` (a 001 não muda).
+Depois de atualizar os arquivos, o `/api/health/ready` do `charada_dev` responde **503** até você aplicar as migrações:
+
+    cd backend
+    npm run migrate
+    npm test
+
+## Convenções do catálogo
+- **Disponibilidade** de um tamanho: `estoque - reservado > 0` (coluna `available_qty` no banco e `isAvailable()` no código).
+- **Reserva/baixa de estoque** (etapas futuras) sempre dentro de `withTransaction` (`src/utils/transaction.js`).
+- **Slug** é único para sempre: produtos excluídos logicamente continuam ocupando o slug. Gerado por `generateUniqueSlug`.
+- **Imagens** (Cloudinary): `public_id`, `url` e **texto alternativo obrigatório**; sem foto, a API indica imagem substituta.
+- **Dados de demonstração** são marcados com `is_demo = 1` (e prefixo `[DEMO]` no nome); nunca se misturam com produtos reais.
+- O script de seed (Parte 2.2) só roda em `development`, banco `*_dev`, MySQL local e com `--confirm=<banco>`.
+
+## Segurança dos testes de banco (revisão da Parte 2.1)
+- `tests/helpers/require-test-env.js` exige `APP_ENV=test`, `DB_NAME` exatamente `charada_test`, MySQL local e
+  confere `SELECT DATABASE()` numa conexão real. Qualquer divergência (inclusive `nexus` ou `charada_dev`) aborta
+  o arquivo antes de executar qualquer teste.
+- Testes que escrevem (`schema.catalog`, `transaction.db`) conferem também o banco do pool com `assertPoolIsTestDatabase`.
+- A limpeza remove só os registros criados pelo próprio teste (por id e prefixo único); não há `TRUNCATE` nem `DELETE` sem `WHERE`.
+- O seed (Parte 2.2) obtém conexão apenas por `openGuardedSeedConnection`, que confere variáveis, argumentos e
+  `SELECT DATABASE()` antes de qualquer escrita.
+
+---
+
+# Etapa 2 · Parte 2.2 — Dados de demonstração (seed)
+
+Com as migrações aplicadas no `charada_dev`:
+
+    cd backend
+    npm run seed:demo -- --confirm=charada_dev
+
+- Insere marcas, categorias, produtos (com tamanhos/estoque) e banners, todos com `is_demo = 1` e prefixo `[DEMO]`.
+- **Idempotente**: só insere o que falta; rodar de novo não duplica nem altera nada. Não apaga nem atualiza registros.
+- Se um nome/slug/SKU de demonstração já existir como dado **real**, o seed aborta e desfaz tudo (transação).
+- Dois seeds ao mesmo tempo não rodam: o segundo é recusado (lock `charada_demo_seed` do MySQL).
+- Recusa sem conectar fora de `development`, com banco que não termine em `_dev`, MySQL remoto ou sem `--confirm`;
+  depois de conectar, recusa se `SELECT DATABASE()` não bater com `DB_NAME`.
+- Banners e produtos de demonstração não têm imagem: o site usa a imagem substituta.

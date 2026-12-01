@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import healthRoutes from './modules/health/health.routes.js';
+import catalogRoutes from './modules/catalog/catalog.routes.js';
+import { errorHandler } from './middlewares/errorHandler.js';
 
 export function createApp() {
   const app = express();
@@ -16,8 +18,6 @@ export function createApp() {
 
   app.use(helmet()); // cabeçalhos de segurança
   app.use(cors({ origin: env.SITE_URL, credentials: true })); // só o site da loja pode chamar a API pelo navegador
-  app.use(express.json({ limit: '100kb' })); // transforma o corpo JSON em objeto e limita o tamanho
-
   // Cada requisição ganha um id (útil para achar o erro nos logs) e é registrada ao terminar.
   // Registramos só o caminho (sem ?query) para não gravar dados sensíveis.
   app.use((req, res, next) => {
@@ -31,19 +31,19 @@ export function createApp() {
     next();
   });
 
+  // Depois do request ID: assim até um JSON inválido responde e registra com o id da requisição.
+  app.use(express.json({ limit: '100kb' })); // transforma o corpo JSON em objeto e limita o tamanho
+
   app.use('/api/health', healthRoutes); // antes do limitador: monitores podem consultar com frequência
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
   // Rotas dos módulos entram aqui nas próximas etapas.
+  app.use('/api/catalog', catalogRoutes); // catálogo público (somente leitura)
 
   app.use((req, res) => res.status(404).json({ error: 'Rota não encontrada' }));
 
-  // Tratador de erros: o cliente recebe uma mensagem genérica; os detalhes ficam só no log.
-  app.use((err, req, res, next) => {
-    if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON inválido' });
-    logger.error({ reqId: req.id, err: { message: err.message, stack: err.stack } }, 'erro não tratado');
-    res.status(500).json({ error: 'Erro interno', requestId: req.id });
-  });
+  // Tratador de erros (AppError -> resposta controlada; demais -> 500 genérico)
+  app.use(errorHandler);
 
   return app;
 }
