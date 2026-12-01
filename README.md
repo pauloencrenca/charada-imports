@@ -195,3 +195,22 @@ Configure o CEP de origem (e, se quiser, o máximo de parcelas sem juros; padrã
 - Nos testes, Mercado Pago e Melhor Envio são substituídos por versões falsas: nenhuma API externa é chamada.
 - No painel do Mercado Pago, cadastre o webhook em `PUBLIC_API_URL/api/payments/webhook/mercadopago` (evento "Pagamentos")
   e copie a assinatura secreta para `MP_WEBHOOK_SECRET`.
+
+## Importar fotos por pasta
+Organize uma subpasta por produto, com o **slug do produto** como nome, e as fotos dentro:
+
+    C:\Fotos\produtos\
+      nike-air-max-plus-tn-preto-dourado\
+        1.jpg
+        2.jpg
+
+Depois, com as chaves do Cloudinary no `.env.development`:
+
+    cd backend
+    npm run photos:import -- --dir="C:\Fotos\produtos" --admin=voce@exemplo.com
+
+- Aceita `.jpg`, `.jpeg`, `.png` e `.webp` (até 10 MB); a ordem das fotos segue o nome do arquivo (2 vem antes de 10).
+- O texto alternativo de cada foto é o nome do produto (dá para ajustar depois no painel).
+- Cada foto entra na auditoria como no painel, em nome do admin informado em `--admin`.
+- **Pode rodar de novo**: fotos que já estão no produto são puladas. Pastas sem produto com aquele slug são ignoradas e listadas no final.
+- Em produção: `npm run photos:import:prod -- --dir=... --admin=...`.
