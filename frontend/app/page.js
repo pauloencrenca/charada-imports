@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import { getBanners, getBrands, getCategories, getProducts, safeHref } from '../lib/catalog';
 import ProductGrid from '../components/ProductGrid';
-import Benefits from '../components/Benefits';
 import BannerCarousel from '../components/BannerCarousel';
-import Marquee from '../components/Marquee';
 import HowToBuy from '../components/HowToBuy';
 import WhatsAppNotice from '../components/WhatsAppNotice';
 
@@ -38,8 +36,6 @@ export default async function Home() {
       </section>
 
       {slides.length > 0 && <BannerCarousel banners={slides} />}
-
-      <Marquee />
 
       {offline ? (
         <WhatsAppNotice
@@ -109,8 +105,6 @@ export default async function Home() {
         <h2 className="titulo-secao">Como comprar</h2>
         <HowToBuy />
       </section>
-
-      <section className="secao revelar"><Benefits /></section>
     </>
   );
 }

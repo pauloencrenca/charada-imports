@@ -3,6 +3,8 @@ import ProductImage from './ProductImage';
 import Price from './Price';
 import { discountLabel } from '../lib/catalog';
 
+const sizeLabel = (size) => String(size).replace('.', ',');
+
 export default function ProductGrid({ products }) {
   return (
     <ul className="grade">
@@ -20,6 +22,11 @@ export default function ProductGrid({ products }) {
             <p className="cartao-marca">{p.brand.name}</p>
             <h3 className="cartao-nome">{p.name}</h3>
             <Price product={p} />
+            {p.available && p.availableSizes?.length > 0 && (
+              <p className="cartao-tamanhos" aria-label={`Tamanhos disponíveis: ${p.availableSizes.map(sizeLabel).join(', ')}`}>
+                {p.availableSizes.slice(0, 6).map(sizeLabel).join(' · ')}{p.availableSizes.length > 6 ? ' …' : ''}
+              </p>
+            )}
           </Link>
         </li>
       ))}
