@@ -23,19 +23,17 @@ export function writeCart(items) {
   window.dispatchEvent(new Event('carrinho'));
 }
 
-// Devolve uma mensagem de erro (string) ou null quando deu certo.
-export function addToCart(variantId, quantity) {
+// A sacola com mais `quantity` pares do tamanho, sem gravar: { items } ou { error }.
+// Mesmo tamanho soma na mesma linha, nunca cria linha repetida.
+export function cartWith(variantId, quantity) {
   const items = readCart();
   const found = items.find((i) => i.variantId === variantId);
   if (found) {
-    if (found.quantity + quantity > MAX_QTY) return `Você já tem ${found.quantity} deste tamanho na sacola. O máximo é ${MAX_QTY} pares por tamanho.`;
-    found.quantity += quantity;
-  } else {
-    if (items.length >= MAX_LINES) return `A sacola aceita até ${MAX_LINES} itens diferentes.`;
-    items.push({ variantId, quantity });
+    if (found.quantity + quantity > MAX_QTY) return { error: `Você já tem ${found.quantity} deste tamanho na sacola. O máximo é ${MAX_QTY} pares por tamanho.` };
+    return { items: items.map((i) => (i === found ? { ...i, quantity: i.quantity + quantity } : i)) };
   }
-  writeCart(items);
-  return null;
+  if (items.length >= MAX_LINES) return { error: `A sacola aceita até ${MAX_LINES} itens diferentes.` };
+  return { items: [...items, { variantId, quantity }] };
 }
 
 export const cartCount = (items) => items.reduce((s, i) => s + i.quantity, 0);
@@ -68,7 +66,7 @@ export const toItems = (cart) => cart.map(({ variantId, quantity }) => ({ varian
 // Foto de cada produto da sacola (a cotação não traz imagem). Falhou: fica a silhueta.
 export async function productImages(slugs) {
   const pairs = await Promise.all([...new Set(slugs)].map((slug) =>
-    shopApi(`/products/${encodeURIComponent(slug)}`).then((p) => [slug, p.images?.[0] ?? null]).catch(() => [slug, null])));
+    shopApi(`/catalog/products/${encodeURIComponent(slug)}`).then((p) => [slug, p.images?.[0] ?? null]).catch(() => [slug, null])));
   return Object.fromEntries(pairs);
 }
 export const sizeLabel = (size) => String(size).replace('.', ',');

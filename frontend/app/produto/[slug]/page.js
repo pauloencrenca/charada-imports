@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProduct, SITE_URL } from '../../../lib/catalog';
-import ProductImage from '../../../components/ProductImage';
+import ProductGallery from '../../../components/ProductGallery';
 import Price from '../../../components/Price';
 import { discountLabel } from '../../../lib/catalog';
 import { whatsappUrl } from '../../../lib/whatsapp';
@@ -50,10 +50,7 @@ export default async function Produto({ params }) {
         <Link href="/">Início</Link> / <Link href={`/categoria/${p.category.slug}`}>{p.category.name}</Link> / <span>{p.name}</span>
       </nav>
       <div className="produto">
-        <div className="galeria">
-          {p.images.map((img, i) => <ProductImage key={i} image={img} eager={i === 0} tint={i} />)}
-          {p.salePriceCents && <span className="selo">{discountLabel(p)}</span>}
-        </div>
+        <ProductGallery images={p.images} badge={p.salePriceCents ? <span className="selo">{discountLabel(p)}</span> : null} />
         <div className="produto-info">
           <p className="cartao-marca">{p.brand.name}</p>
           <h1 className="titulo-produto">{p.name}</h1>

@@ -131,9 +131,7 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .cartao-foto { position: relative; margin-bottom: 8px; }
 .foto { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--raio); }
 .foto-vazia { display: grid; place-items: center; color: #4A4A4A; }
-.foto-vazia svg { width: 72%; opacity: 0.88; transition: transform 0.2s; }
-.cartao:hover .foto-vazia svg { transform: rotate(-6deg) scale(1.04); }
-.cartao:hover img.foto { opacity: 0.92; }
+.foto-vazia svg { width: 72%; opacity: 0.88; }
 .selo { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 6px; background: var(--sinal); color: #fff; text-transform: uppercase; }
 .selo-escuro { background: var(--tinta); color: var(--branco); }
 .selo-esgotado { background: var(--branco); color: var(--suave); border: 1px solid var(--borda); }
@@ -162,10 +160,29 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 /* Página de produto */
 .produto { display: grid; grid-template-columns: 1fr; gap: 28px; }
 @media (min-width: 900px) { .produto { grid-template-columns: 3fr 2fr; gap: 56px; align-items: start; } .produto-info { position: sticky; top: 24px; } }
-.galeria { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.galeria .foto:first-child { grid-column: span 2; aspect-ratio: 16 / 11; border-radius: 22px; }
-.galeria .foto:only-child { aspect-ratio: 4 / 3; }
-.galeria .selo { top: 16px; left: 16px; font-size: 13px; }
+.galeria { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.galeria-principal { position: relative; overflow: hidden; border-radius: 22px; background: var(--branco); touch-action: pan-y; }
+.galeria-principal:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
+/* contain: a foto inteira aparece, sem cortar o produto */
+.galeria-foto .foto { aspect-ratio: 1 / 1; border-radius: 0; object-fit: contain; display: block; }
+.galeria-foto { animation: fade 0.22s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+@media (hover: hover) and (pointer: fine) {
+  .galeria-principal.com-zoom img.foto { transition: transform 0.25s ease-out; transform-origin: var(--zx, 50%) var(--zy, 50%); cursor: zoom-in; }
+  .galeria-principal.com-zoom:hover img.foto { transform: scale(1.08); }
+}
+.galeria .selo { top: 16px; left: 16px; font-size: 13px; z-index: 1; }
+.galeria-seta { position: absolute; top: 50%; z-index: 1; width: 44px; height: 44px; margin-top: -22px; border-radius: 99px; border: 1px solid rgb(255 255 255 / 0.25); background: rgb(0 0 0 / 0.55); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; transition: background-color 0.18s, transform 0.18s; }
+.galeria-seta:hover { background: rgb(0 0 0 / 0.8); transform: scale(1.06); }
+.galeria-seta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.galeria-anterior { left: 12px; }
+.galeria-proxima { right: 12px; }
+.miniaturas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.miniatura { flex: 0 0 72px; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: none; cursor: pointer; opacity: 0.6; transition: opacity 0.18s, border-color 0.18s; }
+.miniatura .foto { aspect-ratio: 1; border-radius: 0; display: block; }
+.miniatura:hover, .miniatura[aria-current="true"] { opacity: 1; }
+.miniatura[aria-current="true"] { border-color: var(--tinta); }
+.miniatura:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .produto-info { display: flex; flex-direction: column; gap: 14px; }
 .titulo-produto { font-size: clamp(1.9rem, 4vw, 2.6rem); }
 .rotulo { font-size: 1rem; margin-top: 8px; }
@@ -244,8 +261,34 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .passo-num { font-family: var(--titulo); font-stretch: 125%; font-weight: 900; font-size: 2.2rem; line-height: 1; color: var(--sinal); }
 
 /* Animações */
-.cartao a { transition: transform 0.25s ease; }
-.cartao a:hover { transform: translateY(-4px); }
+/* Cards: elevação, sombra e zoom de no máximo 1,03 (só onde existe hover; no toque, o card inteiro é o link) */
+.cartao-foto { overflow: hidden; border-radius: var(--raio); transition: box-shadow 0.2s ease; }
+.cartao-foto img.foto { transition: transform 0.2s ease; }
+.cartao a { transition: transform 0.2s ease; border-radius: var(--raio); }
+.cartao a:focus-visible { outline: 2px solid var(--tinta); outline-offset: 4px; }
+@media (hover: hover) {
+  .cartao a:hover, .cartao a:focus-visible { transform: translateY(-3px); }
+  .cartao a:hover .cartao-foto, .cartao a:focus-visible .cartao-foto { box-shadow: 0 10px 24px rgb(0 0 0 / 0.45), 0 0 0 1px var(--borda-forte); }
+  .cartao a:hover img.foto, .cartao a:focus-visible img.foto { transform: scale(1.03); }
+}
+/* Cabeçalho, botões e sacola: hover e foco suaves */
+.menu a, .busca, .instagram-topo, .link-forte { transition: color 0.18s, border-color 0.18s, background-color 0.18s; }
+.botao { transition: background-color 0.18s, color 0.18s, border-color 0.18s, transform 0.12s; }
+.botao:active:not(:disabled) { transform: scale(0.98); }
+.busca:focus-within { border-color: var(--borda-forte); }
+.carrinho-topo { transition: background-color 0.18s, transform 0.18s; }
+.carrinho-topo:hover { transform: scale(1.06); }
+:where(a, button, input, select, summary):focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.carrinho-contador.pulou { animation: pular 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pular { 40% { transform: scale(1.45); } }
+/* Tamanho, quantidade e sacola */
+.quantidade span { transition: color 0.15s; }
+.quantidade button { transition: background-color 0.15s; border-radius: 99px; }
+.quantidade button:hover:not(:disabled) { background: var(--borda); }
+.botao.carregando { cursor: progress; }
+.botao.carregando::after { content: ''; width: 16px; height: 16px; border-radius: 99px; border: 2px solid currentColor; border-right-color: transparent; animation: girar 0.7s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.aviso-sacola { margin: 0; animation: fade 0.25s ease-out; }
 .estilo-seta { transition: transform 0.2s; }
 .estilo:hover .estilo-seta { transform: translateX(6px); }
 .logo-texto { animation: acender 1.6s ease-out 1; }
@@ -322,4 +365,6 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .galeria-principal.com-zoom:hover img.foto, .cartao a:hover, .cartao a:focus-visible, .cartao a:hover img.foto, .carrinho-topo:hover, .galeria-seta:hover { transform: none; }
+  .botao.carregando::after { display: none; }
 }

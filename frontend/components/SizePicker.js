@@ -3,7 +3,7 @@
 // escolhidos; depois o par vai para a sacola. O WhatsApp fica só para dúvidas.
 import { useState } from 'react';
 import Link from 'next/link';
-import { addToCart, sizeLabel, MAX_QTY } from '../lib/shop';
+import { cartWith, readCart, writeCart, shopApi, toItems, sizeLabel, MAX_QTY } from '../lib/shop';
 import { whatsappUrl } from '../lib/whatsapp';
 import WhatsAppIcon from './WhatsAppIcon';
 
@@ -12,6 +12,8 @@ export default function SizePicker({ product }) {
   const [variant, setVariant] = useState(null);
   const [qty, setQty] = useState(1);
   const [result, setResult] = useState(null); // { ok, text }
+  const [adding, setAdding] = useState(false);
+  const [inCart, setInCart] = useState(0); // pares deste tamanho já na sacola
   const available = variants.filter((v) => v.available);
 
   if (available.length === 0) {
@@ -30,9 +32,38 @@ export default function SizePicker({ product }) {
     );
   }
 
-  function adicionar() {
-    const error = addToCart(variant.id, qty);
-    setResult(error ? { ok: false, text: error } : { ok: true, text: `${qty} ${qty === 1 ? 'par adicionado' : 'pares adicionados'} à sacola.` });
+  const maxQty = MAX_QTY - inCart;
+
+  function escolher(v) {
+    const n = readCart().find((i) => i.variantId === v.id)?.quantity ?? 0;
+    setVariant(v);
+    setInCart(n);
+    setQty((q) => Math.max(1, Math.min(q, MAX_QTY - n)));
+    setResult(null);
+  }
+
+  // Confere estoque e preço na API antes de gravar; se algo falhar, a sacola fica como estava.
+  async function adicionar() {
+    const { items, error } = cartWith(variant.id, qty);
+    if (error) return setResult({ ok: false, text: error });
+    setAdding(true);
+    setResult(null);
+    try {
+      const quote = await shopApi('/cart/quote', { items: toItems(items) });
+      const line = quote.items.find((l) => l.variantId === variant.id);
+      if (!line?.available) {
+        setResult({ ok: false, text: 'Não temos essa quantidade disponível neste tamanho. Tente uma quantidade menor.' });
+      } else {
+        writeCart(items);
+        setInCart((n) => n + qty);
+        setQty(1);
+        setResult({ ok: true, text: `${qty} ${qty === 1 ? 'par adicionado' : 'pares adicionados'} à sacola (tamanho ${sizeLabel(variant.size)}).` });
+      }
+    } catch (e) {
+      setResult({ ok: false, text: e.message });
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
@@ -48,7 +79,7 @@ export default function SizePicker({ product }) {
                 value={v.id}
                 disabled={!v.available}
                 checked={variant?.id === v.id}
-                onChange={() => { setVariant(v); setResult(null); }}
+                onChange={() => escolher(v)}
                 aria-label={`Tamanho ${sizeLabel(v.size)}${v.available ? '' : ', indisponível'}`}
               />
               <span aria-hidden="true">{sizeLabel(v.size)}</span>
@@ -61,17 +92,21 @@ export default function SizePicker({ product }) {
         <div className="quantidade" role="group" aria-labelledby="rotulo-qtd">
           <button type="button" aria-label="Diminuir" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>−</button>
           <span aria-live="polite">{qty}</span>
-          <button type="button" aria-label="Aumentar" disabled={qty >= MAX_QTY} onClick={() => setQty(qty + 1)}>+</button>
+          <button type="button" aria-label="Aumentar" disabled={qty >= maxQty} onClick={() => setQty(qty + 1)}>+</button>
         </div>
       </div>
-      <button type="button" className="botao botao-sinal botao-largo" disabled={!variant} onClick={adicionar}>
-        {variant ? 'Adicionar à sacola' : 'Escolha um tamanho'}
+      {variant && maxQty < 1 && <p className="pedido-aviso">Você já tem {MAX_QTY} pares deste tamanho na sacola, o máximo por tamanho.</p>}
+      <button type="button" className={`botao botao-sinal botao-largo${adding ? ' carregando' : ''}`} disabled={!variant || adding || maxQty < 1} aria-busy={adding} onClick={adicionar}>
+        {adding ? 'Adicionando…' : variant ? 'Adicionar à sacola' : 'Escolha um tamanho'}
       </button>
-      {result && (
-        <p className={result.ok ? 'pedido-ok' : 'erro'} role="status">
-          {result.text} {result.ok && <Link href="/carrinho">Ver sacola e finalizar →</Link>}
-        </p>
-      )}
+      {/* Região sempre presente: leitores de tela anunciam a mensagem quando ela muda; ela não some sozinha. */}
+      <div aria-live="polite" role="status">
+        {result && (
+          <p key={result.text} className={`aviso-sacola ${result.ok ? 'pedido-ok' : 'erro'}`}>
+            {result.text} {result.ok && <Link href="/carrinho">Ver sacola e finalizar →</Link>}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
