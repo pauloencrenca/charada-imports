@@ -111,3 +111,41 @@ Com as migrações aplicadas no `charada_dev`:
 - Recusa sem conectar fora de `development`, com banco que não termine em `_dev`, MySQL remoto ou sem `--confirm`;
   depois de conectar, recusa se `SELECT DATABASE()` não bater com `DB_NAME`.
 - Banners e produtos de demonstração não têm imagem: o site usa a imagem substituta.
+
+---
+
+# Etapa 3 · Carrinho, checkout e pagamento (API)
+
+Nova migração: `005_pedidos.sql` (clientes, pedidos, itens, pagamentos, avisos de pagamento e histórico de status).
+Variáveis novas no `.env.development` e no `.env.test` (copie do `.env.example`; vazias = recurso desligado):
+`PUBLIC_API_URL`, `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`, `MELHOR_ENVIO_TOKEN`,
+`MELHOR_ENVIO_SANDBOX`, `MELHOR_ENVIO_USER_AGENT`. Em produção todas são obrigatórias e o Melhor Envio não pode estar em sandbox.
+
+    cd backend
+    npm run migrate
+    npm test
+
+Configure o CEP de origem (e, se quiser, o máximo de parcelas sem juros; padrão 3):
+
+    mysql -u charada -p charada_dev -e "INSERT INTO store_settings (setting_key, setting_value) VALUES ('origin_cep','01001000'), ('card_max_installments','3') ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);"
+
+## Rotas
+| Método | Rota | Para quê |
+|---|---|---|
+| GET | `/api/checkout/config` | chave pública do Mercado Pago e máximo de parcelas |
+| POST | `/api/cart/quote` | recalcula o carrinho `{items:[{variantId, quantity}]}`: preço atual e disponibilidade |
+| POST | `/api/shipping/quote` | opções de frete para `{cep, items}` |
+| POST | `/api/checkout` | cria o pedido, reserva o estoque e cria o pagamento (Pix ou cartão tokenizado) |
+| GET | `/api/orders/:code` | acompanha o pedido pelo código (sem dados pessoais) |
+| POST | `/api/payments/webhook/mercadopago` | aviso do Mercado Pago (assinatura conferida) |
+
+## Regras
+- O navegador guarda só `{variantId, quantity}`; preço e frete são sempre recalculados pela API.
+- Estoque: pedido criado reserva (`reserved_qty`); pagamento aprovado baixa (`stock_qty`); recusado ou vencido devolve a reserva.
+  Prazo de pagamento: 30 min no Pix, 15 min no cartão (cartão em análise antifraude segue reservado até o provedor decidir).
+- A cada minuto o servidor libera reservas vencidas, conferindo antes no Mercado Pago se o pagamento não foi aprovado.
+- O número do cartão nunca chega à API: o navegador gera um token com o SDK do Mercado Pago.
+- `idempotencyKey` (UUID gerado pelo navegador por tentativa de compra) evita pedido duplicado por clique duplo.
+- Nos testes, Mercado Pago e Melhor Envio são substituídos por versões falsas: nenhuma API externa é chamada.
+- No painel do Mercado Pago, cadastre o webhook em `PUBLIC_API_URL/api/payments/webhook/mercadopago` (evento "Pagamentos")
+  e copie a assinatura secreta para `MP_WEBHOOK_SECRET`.

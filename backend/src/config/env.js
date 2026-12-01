@@ -15,6 +15,15 @@ const schema = z.object({
   SITE_URL: z.string().min(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  // Pagamento (Mercado Pago) e frete (Melhor Envio). Vazios em dev/teste = recurso desligado;
+  // em produção são obrigatórios (ver abaixo).
+  PUBLIC_API_URL: z.string().optional().default(''), // endereço público da API, para o aviso (webhook) do pagamento
+  MP_ACCESS_TOKEN: z.string().optional().default(''),
+  MP_PUBLIC_KEY: z.string().optional().default(''),
+  MP_WEBHOOK_SECRET: z.string().optional().default(''),
+  MELHOR_ENVIO_TOKEN: z.string().optional().default(''),
+  MELHOR_ENVIO_SANDBOX: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  MELHOR_ENVIO_USER_AGENT: z.string().optional().default(''), // exigido pelo Melhor Envio: "Nome da loja (email de contato)"
 });
 
 const result = schema.safeParse(process.env);
@@ -38,4 +47,12 @@ if (env.APP_ENV === 'test' && !['localhost', '127.0.0.1', '::1'].includes(env.DB
 if (env.APP_ENV === 'production' && /(_test|_dev)$/.test(env.DB_NAME)) {
   console.error('Em produção o DB_NAME não pode terminar em _test ou _dev.');
   process.exit(1);
+}
+if (env.APP_ENV === 'production') {
+  const missing = ['PUBLIC_API_URL', 'MP_ACCESS_TOKEN', 'MP_PUBLIC_KEY', 'MP_WEBHOOK_SECRET', 'MELHOR_ENVIO_TOKEN', 'MELHOR_ENVIO_USER_AGENT']
+    .filter((k) => !env[k]);
+  if (missing.length > 0 || env.MELHOR_ENVIO_SANDBOX) {
+    console.error(`Em produção configure: ${missing.join(', ') || 'MELHOR_ENVIO_SANDBOX=false'}.`);
+    process.exit(1);
+  }
 }

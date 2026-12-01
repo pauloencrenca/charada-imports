@@ -10,7 +10,7 @@ import { isAvailable, imageOrFallback } from '../../utils/catalogRules.js';
 const SALE_ACTIVE = `p.promo_price_cents IS NOT NULL
   AND (p.promo_starts_at IS NULL OR p.promo_starts_at <= UTC_TIMESTAMP())
   AND (p.promo_ends_at IS NULL OR p.promo_ends_at > UTC_TIMESTAMP())`;
-const EFFECTIVE_PRICE = `(CASE WHEN ${SALE_ACTIVE} THEN p.promo_price_cents ELSE p.price_cents END)`;
+export const EFFECTIVE_PRICE = `(CASE WHEN ${SALE_ACTIVE} THEN p.promo_price_cents ELSE p.price_cents END)`;
 
 const FROM = 'FROM products p JOIN brands b ON b.id = p.brand_id JOIN categories c ON c.id = p.category_id';
 
@@ -25,7 +25,7 @@ const COLUMNS = `p.id, p.slug, p.name, p.price_cents,
   (CASE WHEN ${SALE_ACTIVE} THEN p.promo_price_cents END) AS sale_price_cents,
   b.name AS brand_name, b.slug AS brand_slug, c.name AS category_name, c.slug AS category_slug`;
 
-function visibleWhere(includeDemo) {
+export function visibleWhere(includeDemo) {
   const where = ["p.status = 'active'", 'p.deleted_at IS NULL', 'b.active = 1', 'c.active = 1'];
   if (!includeDemo) where.push('p.is_demo = 0', 'b.is_demo = 0', 'c.is_demo = 0');
   return where;
