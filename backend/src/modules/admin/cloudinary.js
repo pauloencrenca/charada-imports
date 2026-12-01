@@ -47,3 +47,18 @@ export async function destroyImage(publicId) {
     logger.warn({ publicId, err: err.message }, 'Cloudinary não apagou a imagem');
   }
 }
+
+// Envio feito pelo SERVIDOR (importação por pasta). public_id fixo: reenviar o mesmo arquivo substitui, não duplica.
+export async function uploadFromServer(buffer, fileName, publicId) {
+  if (!isCloudinaryConfigured()) throw new Error('Configure CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY e CLOUDINARY_API_SECRET');
+  const params = { public_id: publicId, timestamp: Math.floor(Date.now() / 1000) };
+  const form = new FormData();
+  form.append('file', new Blob([buffer]), fileName);
+  for (const [k, v] of Object.entries(params)) form.append(k, String(v));
+  form.append('api_key', env.CLOUDINARY_API_KEY);
+  form.append('signature', signParams(params, env.CLOUDINARY_API_SECRET));
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body: form });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.error?.message ?? `Cloudinary respondeu ${res.status}`);
+  return { publicId: body.public_id, url: body.secure_url, width: body.width, height: body.height };
+}
