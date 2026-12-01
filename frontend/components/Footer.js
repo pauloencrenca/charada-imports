@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { getCategories } from '../lib/catalog';
+import { whatsappUrl, WHATSAPP_LABEL, GENERIC_MESSAGE } from '../lib/whatsapp';
 import Logo from './Logo';
+import InstagramLink from './InstagramLink';
 
 export default async function Footer() {
   const categories = await getCategories().catch(() => []);
@@ -9,7 +11,9 @@ export default async function Footer() {
       <div className="conteudo rodape-colunas">
         <div>
           <Logo small />
-          <p>Tênis importados originais, conferidos antes do envio.</p>
+          <p>Fonte dos Tênis. Loja on-line, enviamos para todo o Brasil pelos Correios.</p>
+          <InstagramLink withText className="instagram-rodape" />
+          <a href={whatsappUrl(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer" className="whatsapp-rodape">WhatsApp {WHATSAPP_LABEL}</a>
         </div>
         <nav aria-label="Loja">
           <p className="rodape-titulo">Loja</p>

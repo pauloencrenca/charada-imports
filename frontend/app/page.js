@@ -2,84 +2,93 @@ import Link from 'next/link';
 import { getBanners, getCategories, getProducts, safeHref } from '../lib/catalog';
 import ProductGrid from '../components/ProductGrid';
 import Benefits from '../components/Benefits';
-import Sneaker from '../components/Sneaker';
+import BannerCarousel from '../components/BannerCarousel';
+import Marquee from '../components/Marquee';
+import HowToBuy from '../components/HowToBuy';
+import WhatsAppNotice from '../components/WhatsAppNotice';
 
 export const dynamic = 'force-dynamic'; // a API não está disponível no build; dados ficam em cache por 60 s
 
 export const metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
+  let offline = false;
+  const safe = (promise, fallback) => promise.catch(() => { offline = true; return fallback; });
   const [banners, categories, featured, latest] = await Promise.all([
-    getBanners(),
-    getCategories(),
-    getProducts({ destaque: 1, limit: 8 }),
-    getProducts({ limit: 8 }),
+    safe(getBanners(), []),
+    safe(getCategories(), []),
+    safe(getProducts({ destaque: 1, limit: 8 }), null),
+    safe(getProducts({ limit: 8 }), null),
   ]);
+  // Só dados simples vão para o carrossel (componente de navegador).
+  const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
 
   return (
     <>
-      <h1 className="sr-only">Charada Imports: tênis importados originais</h1>
-      {banners.length > 0 && (
-        <section aria-label="Destaques da loja" className="banners">
-          {banners.map((b, i) => {
-            const href = b.cta && safeHref(b.cta.url);
-            return (
-              <article key={i} className="banner">
-                <div className="banner-texto">
-                  <h2>{b.title}</h2>
-                  {b.subtitle && <p>{b.subtitle}</p>}
-                  {href && <Link href={href} className="botao botao-sinal">{b.cta.label}</Link>}
-                </div>
-                <div className="banner-arte">
-                  {b.image ? (
-                    <img src={b.image.url} alt={b.image.alt} loading={i === 0 ? 'eager' : 'lazy'} />
-                  ) : (
-                    <>
-                      <span className="banner-interrogacao" aria-hidden="true">?</span>
-                      <Sneaker className="banner-tenis" />
-                    </>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </section>
+      <section className="abertura revelar">
+        <p className="abertura-chamada">Charada Imports</p>
+        <h1 className="abertura-titulo">Fonte dos <span>Tênis</span></h1>
+        <p className="abertura-texto">Escolha o modelo, selecione o tamanho e finalize seu pedido pelo WhatsApp. Enviamos para todo o Brasil pelos Correios.</p>
+        <Link href="/produtos" className="botao botao-sinal">Ver todos os tênis</Link>
+      </section>
+
+      {slides.length > 0 && <BannerCarousel banners={slides} />}
+
+      <Marquee />
+
+      {offline ? (
+        <WhatsAppNotice
+          title="Catálogo indisponível no momento"
+          text="Não conseguimos carregar os modelos agora. Enquanto isso, fale com a gente pelo WhatsApp."
+        />
+      ) : (
+        <>
+          {categories.length > 0 && (
+            <section className="secao revelar">
+              <h2 className="titulo-secao">Compre por estilo</h2>
+              <ul className="estilos">
+                {categories.map((c, i) => (
+                  <li key={c.slug}>
+                    <Link href={`/categoria/${c.slug}`} className={`estilo tom-${i % 4}`}>
+                      <span className="estilo-nome">{c.name}</span>
+                      <span className="estilo-seta">Ver modelos →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {featured?.items.length > 0 && (
+            <section className="secao revelar">
+              <h2 className="titulo-secao">Destaques</h2>
+              <ProductGrid products={featured.items} />
+            </section>
+          )}
+
+          {latest?.items.length > 0 ? (
+            <section className="secao revelar">
+              <div className="secao-titulo">
+                <h2 className="titulo-secao">Acabou de chegar</h2>
+                <Link href="/produtos" className="link-forte">Ver todos →</Link>
+              </div>
+              <ProductGrid products={latest.items} />
+            </section>
+          ) : (
+            <WhatsAppNotice
+              title="Novos modelos chegando"
+              text="Ainda estamos colocando os tênis no site. Pergunte pelo WhatsApp quais modelos e tamanhos estão disponíveis."
+            />
+          )}
+        </>
       )}
 
-      {categories.length > 0 && (
-        <section className="secao">
-          <h2 className="titulo-secao">Compre por estilo</h2>
-          <ul className="estilos">
-            {categories.map((c, i) => (
-              <li key={c.slug}>
-                <Link href={`/categoria/${c.slug}`} className={`estilo tom-${i % 4}`}>
-                  <span className="estilo-nome">{c.name}</span>
-                  <span>Ver modelos →</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className="secao revelar">
+        <h2 className="titulo-secao">Como comprar</h2>
+        <HowToBuy />
+      </section>
 
-      {featured?.items.length > 0 && (
-        <section className="secao">
-          <h2 className="titulo-secao">Mais desejados</h2>
-          <ProductGrid products={featured.items} />
-        </section>
-      )}
-
-      <section className="secao"><Benefits /></section>
-
-      {latest?.items.length > 0 && (
-        <section className="secao">
-          <div className="secao-titulo">
-            <h2 className="titulo-secao">Acabou de chegar</h2>
-            <Link href="/produtos" className="link-forte">Ver todos →</Link>
-          </div>
-          <ProductGrid products={latest.items} badge="Novo" />
-        </section>
-      )}
+      <section className="secao revelar"><Benefits /></section>
     </>
   );
 }

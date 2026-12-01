@@ -19,10 +19,24 @@ async function api(path) {
   return res.json();
 }
 
-export const getBanners = async () => (await api('/banners'))?.items ?? [];
-export const getCategories = async () => (await api('/categories'))?.items ?? [];
-export const getProduct = (slug) => api(`/products/${encodeURIComponent(slug)}`);
-export const getProducts = (params) => api(`/products?${toQuery(params)}`);
+// Itens de demonstração ("[DEMO] ...") nunca aparecem nas páginas públicas, em nenhum ambiente.
+const isDemo = (name) => typeof name === 'string' && name.trimStart().startsWith('[DEMO]');
+const isDemoProduct = (p) => isDemo(p.name) || isDemo(p.brand?.name) || isDemo(p.category?.name);
+
+export const getBanners = async () => ((await api('/banners'))?.items ?? []).filter((b) => !isDemo(b.title));
+export const getCategories = async () => ((await api('/categories'))?.items ?? []).filter((c) => !isDemo(c.name));
+export const getProduct = async (slug) => {
+  const p = await api(`/products/${encodeURIComponent(slug)}`);
+  return p && !isDemoProduct(p) ? p : null;
+};
+export async function getProducts(params) {
+  const data = await api(`/products?${toQuery(params)}`);
+  if (!data) return null;
+  const items = data.items.filter((p) => !isDemoProduct(p));
+  // shortcut: o total só desconta os [DEMO] desta página; some sozinho quando não houver mais dados de demonstração no banco
+  const total = data.total - (data.items.length - items.length);
+  return { ...data, items, total, totalPages: Math.ceil(total / data.limit) };
+}
 
 export function toQuery(params) {
   return new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
@@ -33,7 +47,6 @@ export const brl = (cents) => new Intl.NumberFormat('pt-BR', { style: 'currency'
 // Links vindos do banco (banners): só caminhos internos ou https.
 export const safeHref = (url) => (/^\/(?!\/)/.test(url) || /^https:\/\//.test(url) ? url : null);
 
-// shortcut: igual ao padrão do checkout (card_max_installments = 3); ler de /api/checkout/config quando o checkout estiver na main
-export const INSTALLMENTS = 3;
-
 export const discountLabel = (p) => `−${Math.round((1 - p.salePriceCents / p.priceCents) * 100)}%`;
+
+export const INSTAGRAM_URL = 'https://www.instagram.com/charadaimportss_/';

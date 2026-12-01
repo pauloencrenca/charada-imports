@@ -2,13 +2,24 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProducts, toQuery, SORTS } from '../lib/catalog';
 import ProductGrid from './ProductGrid';
+import WhatsAppNotice from './WhatsAppNotice';
 
 // Listagem paginada com ordenação, usada em /produtos, /categoria/[slug] e /busca.
 // `filters` vai para a API; `keep` são os parâmetros que ficam na URL (ex.: q da busca).
 export default async function ProductListing({ path, searchParams, filters = {}, keep = {} }) {
   const page = Math.max(1, Number.parseInt(searchParams.pagina, 10) || 1);
   const ordem = SORTS.some(([v]) => v === searchParams.ordem) ? searchParams.ordem : undefined;
-  const data = await getProducts({ ...filters, page, ordem });
+  let data;
+  try {
+    data = await getProducts({ ...filters, page, ordem });
+  } catch {
+    return (
+      <WhatsAppNotice
+        title="Catálogo indisponível no momento"
+        text="Não conseguimos carregar os modelos agora. Enquanto isso, fale com a gente pelo WhatsApp."
+      />
+    );
+  }
   if (!data) notFound();
 
   const href = (changes) => {
@@ -16,7 +27,14 @@ export default async function ProductListing({ path, searchParams, filters = {},
     return qs ? `${path}?${qs}` : path;
   };
 
-  if (data.total === 0) return <p className="vazio">Nenhum produto encontrado.</p>;
+  if (data.items.length === 0) {
+    return (
+      <WhatsAppNotice
+        title="Nenhum modelo encontrado aqui"
+        text="Não achou o que procurava? Pergunte pelo WhatsApp: a gente te diz o que tem disponível."
+      />
+    );
+  }
 
   return (
     <>
