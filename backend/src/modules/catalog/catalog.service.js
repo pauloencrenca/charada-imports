@@ -125,9 +125,9 @@ export async function listCategories({ includeDemo }, brand) {
   return rows;
 }
 
-// Só marcas ativas com ao menos um produto visível (e sem [DEMO] em produção).
-export async function listBrands({ includeDemo }) {
-  const where = [...visibleWhere(includeDemo), 'p.brand_id = b.id'];
+// Só marcas ativas e não-demo com ao menos um produto visível e não-demo, em qualquer ambiente.
+export async function listBrands() {
+  const where = [...visibleWhere(false), 'p.brand_id = b.id'];
   const [rows] = await db.query(
     `SELECT b.name, b.slug FROM brands b
      WHERE EXISTS (SELECT 1 FROM products p JOIN categories c ON c.id = p.category_id WHERE ${where.join(' AND ')})
