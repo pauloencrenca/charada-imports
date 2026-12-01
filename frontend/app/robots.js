@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic'; // lê ALLOW_INDEXING da hospedagem, nã
 export default function robots() {
   if (!ALLOW_INDEXING) return { rules: { userAgent: '*', disallow: '/' } };
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/busca', '/status'] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/busca', '/status', '/admin'] },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
