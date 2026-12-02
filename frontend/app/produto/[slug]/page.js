@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getProduct, SITE_URL } from '../../../lib/catalog';
+import { getProduct, getProducts, SITE_URL } from '../../../lib/catalog';
+import ProductGrid from '../../../components/ProductGrid';
 import ProductGallery from '../../../components/ProductGallery';
 import Price from '../../../components/Price';
 import { discountLabel } from '../../../lib/catalog';
@@ -25,6 +26,9 @@ export default async function Produto({ params }) {
   const { slug } = await params;
   const p = await getProduct(slug);
   if (!p) notFound();
+  // Outros modelos da mesma família; se a API falhar, a seção só não aparece.
+  const related = ((await getProducts({ categoria: p.category.slug, limit: 5 }).catch(() => null))?.items ?? [])
+    .filter((r) => r.slug !== p.slug).slice(0, 4);
 
   // Dados estruturados (Google Shopping / resultados com preço).
   const jsonLd = {
@@ -72,6 +76,15 @@ export default async function Produto({ params }) {
           )}
         </div>
       </div>
+      {related.length > 0 && (
+        <section className="secao revelar">
+          <div className="secao-titulo">
+            <h2 className="titulo-secao">Mais {p.category.name}</h2>
+            <Link href={`/categoria/${p.category.slug}`} className="link-forte link-seta">Ver todos <span aria-hidden="true">→</span></Link>
+          </div>
+          <ProductGrid products={related} />
+        </section>
+      )}
     </>
   );
 }

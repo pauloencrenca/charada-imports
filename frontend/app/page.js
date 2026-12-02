@@ -3,6 +3,7 @@ import { getBanners, getBrands, getCategories, getProducts, safeHref } from '../
 import ProductGrid from '../components/ProductGrid';
 import BannerCarousel from '../components/BannerCarousel';
 import HowToBuy from '../components/HowToBuy';
+import FamilyShowcase from '../components/FamilyShowcase';
 import WhatsAppNotice from '../components/WhatsAppNotice';
 
 export const dynamic = 'force-dynamic'; // a API não está disponível no build; dados ficam em cache por 60 s
@@ -22,6 +23,13 @@ export default async function Home() {
   // "Acabou de chegar" não repete o que já está em "Destaques"; sem itens distintos, a seção some.
   const featuredSlugs = new Set(featured?.items.map((p) => p.slug));
   const newest = (latest?.items ?? []).filter((p) => !featuredSlugs.has(p.slug)).slice(0, 8);
+  // Vitrine alternando: a linha TN (TN, TN3...) quando houver duas ou mais; senão, as primeiras famílias.
+  const tn = categories.filter((c) => /\bTN\d*\b/i.test(c.name));
+  const picked = tn.length > 1 ? tn : categories.slice(0, 4);
+  const showcase = picked.length > 1
+    ? (await Promise.all(picked.map((c) => getProducts({ categoria: c.slug, limit: 4 }).then((r) => ({ ...c, products: r?.items ?? [] }), () => ({ ...c, products: [] })))))
+        .filter((f) => f.products.length > 0)
+    : [];
   const hasProducts = featured?.items.length > 0 || latest?.items.length > 0;
   // Só dados simples vão para o carrossel (componente de navegador).
   const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
@@ -29,10 +37,19 @@ export default async function Home() {
   return (
     <>
       <section className="abertura revelar">
+        <span className="abertura-marca" aria-hidden="true">?</span>
         <p className="abertura-chamada">Charada Imports</p>
         <h1 className="abertura-titulo">Fonte dos <span>Tênis</span></h1>
         <p className="abertura-texto">Escolha o modelo e o tamanho, pague com Pix ou cartão e receba em casa. Enviamos para todo o Brasil pelos Correios.</p>
-        <Link href="/produtos" className="botao botao-sinal">Ver todos os tênis</Link>
+        <div className="abertura-acoes">
+          <Link href="/produtos" className="botao botao-sinal">Ver todos os tênis</Link>
+          <Link href="/produtos?ordem=menor-preco" className="botao botao-contorno">Menor preço</Link>
+        </div>
+        <ul className="abertura-selos">
+          <li>Pix ou cartão</li>
+          <li>Envio para todo o Brasil</li>
+          <li>Atendimento no WhatsApp</li>
+        </ul>
       </section>
 
       {slides.length > 0 && <BannerCarousel banners={slides} />}
@@ -44,6 +61,8 @@ export default async function Home() {
         />
       ) : (
         <>
+          {showcase.length > 1 && <FamilyShowcase title={tn.length > 1 ? 'Linha TN' : 'Em alta por família'} families={showcase} />}
+
           {brands.length > 0 && (
             <section className="secao revelar">
               <h2 className="titulo-secao">Marcas</h2>
@@ -52,7 +71,7 @@ export default async function Home() {
                   <li key={b.slug}>
                     <Link href={`/marca/${b.slug}`} className={`estilo tom-${(i + 2) % 4}`}>
                       <span className="estilo-nome">{b.name}</span>
-                      <span className="estilo-seta">Ver modelos →</span>
+                      <span className="estilo-seta">Ver modelos <span aria-hidden="true">→</span></span>
                     </Link>
                   </li>
                 ))}
@@ -68,7 +87,7 @@ export default async function Home() {
                   <li key={c.slug}>
                     <Link href={`/categoria/${c.slug}`} className={`estilo tom-${i % 4}`}>
                       <span className="estilo-nome">{c.name}</span>
-                      <span className="estilo-seta">Ver modelos →</span>
+                      <span className="estilo-seta">Ver modelos <span aria-hidden="true">→</span></span>
                     </Link>
                   </li>
                 ))}
@@ -87,7 +106,7 @@ export default async function Home() {
             <section className="secao revelar">
               <div className="secao-titulo">
                 <h2 className="titulo-secao">Acabou de chegar</h2>
-                <Link href="/produtos" className="link-forte">Ver todos →</Link>
+                <Link href="/produtos" className="link-forte link-seta">Ver todos <span aria-hidden="true">→</span></Link>
               </div>
               <ProductGrid products={newest} />
             </section>

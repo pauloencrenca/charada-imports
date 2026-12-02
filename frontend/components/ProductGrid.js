@@ -18,6 +18,7 @@ export default function ProductGrid({ products }) {
               ) : p.salePriceCents ? (
                 <span className="selo">{discountLabel(p)}</span>
               ) : null}
+              <span className="cartao-ver" aria-hidden="true">Ver produto →</span>
             </div>
             <p className="cartao-marca">{p.brand.name}</p>
             <h3 className="cartao-nome">{p.name}</h3>
