@@ -9,7 +9,15 @@ export default async function Header() {
   const [categories, brands] = await Promise.all([getCategories().catch(() => []), getBrands().catch(() => [])]);
   return (
     <header className="topo">
-      <p className="faixa">Fonte dos Tênis · Enviamos para todo o Brasil pelos Correios · Pix ou cartão</p>
+      <div className="faixa">
+        <p className="sr-only">Fonte dos Tênis. Enviamos para todo o Brasil pelos Correios. Pix ou cartão.</p>
+        {/* texto repetido para a faixa correr sem emenda; a cópia fica oculta para leitores de tela */}
+        <div className="faixa-trilho" aria-hidden="true">
+          {[0, 1].map((k) => (
+            <span key={k}>Fonte dos Tênis <i>✦</i> Enviamos para todo o Brasil pelos Correios <i>✦</i> Pix ou cartão <i>✦</i> Atendimento no WhatsApp <i>✦</i> </span>
+          ))}
+        </div>
+      </div>
       <div className="topo-linha conteudo">
         <Logo />
         <nav aria-label="Categorias" className="menu">
