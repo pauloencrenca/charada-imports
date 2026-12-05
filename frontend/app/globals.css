@@ -501,3 +501,14 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
   .galeria-principal.com-zoom:hover img.foto, .cartao a:hover, .cartao a:focus-visible, .cartao a:hover img.foto, .carrinho-topo:hover, .galeria-seta:hover, .botao:hover, .estilo:hover, .passos li:hover, .instagram-topo:hover, .logo:hover { transform: none; }
   .botao.carregando::after { display: none; }
 }
+
+/* Celular: ajustes da revisão de responsividade */
+.galeria-foto .foto-vazia { display: grid; } /* a regra da galeria (display: block) tirava a silhueta do centro */
+.secao-titulo .link-seta { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 999px) { .topo-linha { column-gap: 12px; } .busca { min-width: 160px; } } /* busca, Instagram e sacola cabem numa linha até em 320px */
+@media (max-width: 899px) {
+  .rodape ul { gap: 0; }
+  .rodape li { padding: 10px 0; }
+  .rodape li a { display: inline-block; padding: 10px 0; margin: -10px 0; } /* área de toque de ~40px */
+}
+@media (pointer: coarse) { .link-botao { padding: 12px 0; margin-top: 0; } }
