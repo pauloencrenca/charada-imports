@@ -38,6 +38,11 @@ O `.env.test` deve usar `DB_NAME=charada_test` e o `.env.development`, `DB_NAME=
     Copy-Item .env.example .env.local
     npm run dev
 
+## Atalho: tudo com um comando (na raiz do projeto)
+    npm run dev
+Instala as dependências que faltarem e sobe API (3001) e site (3000) juntos, com `[backend]`/`[frontend]` no início de cada linha.
+Precisa do `backend/.env.development` (passo 3) e do MySQL ligado; sem eles o site abre, mas sem produtos. Ctrl+C encerra os dois.
+
 ## 5. Verificação
     curl.exe -i http://localhost:3001/api/health
     curl.exe -i http://localhost:3001/api/health/ready
