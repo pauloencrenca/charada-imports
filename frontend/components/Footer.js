@@ -33,6 +33,16 @@ export default async function Footer() {
             <li><Link href="/carrinho">Minha sacola</Link></li>
           </ul>
         </div>
+        <nav aria-label="Ajuda">
+          <p className="rodape-titulo">Ajuda</p>
+          <ul>
+            <li><Link href="/ajuda#comprar">Como comprar</Link></li>
+            <li><Link href="/ajuda#envio">Envio e prazo</Link></li>
+            <li><Link href="/ajuda#trocas">Trocas e devoluções</Link></li>
+            <li><Link href="/ajuda#medidas">Tabela de medidas</Link></li>
+            <li><Link href="/favoritos">Meus favoritos</Link></li>
+          </ul>
+        </nav>
         <div>
           <p className="rodape-titulo">Pagamento e envio</p>
           <ul>

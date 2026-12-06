@@ -2,6 +2,7 @@ import Link from 'next/link';
 import ProductImage from './ProductImage';
 import Price from './Price';
 import { discountLabel } from '../lib/catalog';
+import FavoriteButton from './FavoriteButton';
 
 const sizeLabel = (size) => String(size).replace('.', ',');
 
@@ -29,6 +30,7 @@ export default function ProductGrid({ products }) {
               </p>
             )}
           </Link>
+          <FavoriteButton slug={p.slug} name={p.name} />
         </li>
       ))}
     </ul>

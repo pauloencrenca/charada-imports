@@ -3,6 +3,7 @@ import { getBrands, getCategories } from '../lib/catalog';
 import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 import CartButton from './CartButton';
+import FavoritesLink from './FavoritesLink';
 import MenuRolagem from './MenuRolagem';
 
 export default async function Header() {
@@ -38,6 +39,7 @@ export default async function Header() {
           <button type="submit" className="sr-only">Buscar</button>
         </form>
         <InstagramLink className="instagram-topo" />
+        <FavoritesLink />
         <CartButton />
       </div>
     </header>

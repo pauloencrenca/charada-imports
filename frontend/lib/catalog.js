@@ -53,3 +53,13 @@ export const safeHref = (url) => (/^\/(?!\/)/.test(url) || /^https:\/\//.test(ur
 export const discountLabel = (p) => `−${Math.round((1 - p.salePriceCents / p.priceCents) * 100)}%`;
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/charadaimportss_/';
+
+// Parcelas aceitas no cartão (configuração da loja). Falhou: a linha de parcelas só não aparece.
+export async function getMaxInstallments() {
+  try {
+    const res = await fetch(`${API_URL}/api/checkout/config`, { next: { revalidate: 60 } });
+    return res.ok ? (await res.json()).maxInstallments ?? null : null;
+  } catch {
+    return null;
+  }
+}

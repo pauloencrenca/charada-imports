@@ -537,3 +537,59 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .estilo:hover .estilo-fotos img.ativa { opacity: 0.7; }
 .estilo:has(.estilo-fotos) .estilo-nome, .estilo:has(.estilo-fotos) .estilo-seta { text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); }
 @media (prefers-reduced-motion: reduce) { .estilo-fotos img { transition: none; transform: none; } }
+
+/* ---------- Loja mais completa: garantias, favoritos, frete, filtros e ajuda ---------- */
+.vantagens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
+@media (min-width: 900px) { .vantagens { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.vantagens a { display: flex; align-items: center; gap: 12px; height: 100%; padding: 14px 16px; border: 1px solid var(--borda); border-radius: 16px; background: var(--branco); text-decoration: none; transition: border-color 0.18s, transform 0.18s; }
+.vantagens a:hover { border-color: var(--borda-forte); transform: translateY(-2px); }
+.vantagens svg { flex-shrink: 0; color: var(--oferta-texto); }
+.vantagens span { display: flex; flex-direction: column; min-width: 0; }
+.vantagens strong { font-size: 14px; line-height: 1.25; }
+.vantagens small { font-size: 12px; color: var(--suave); }
+
+.cartao { position: relative; }
+.favorito { position: absolute; top: 10px; right: 10px; z-index: 1; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(10 10 10 / 0.6); backdrop-filter: blur(6px); color: var(--tinta); cursor: pointer; transition: transform 0.18s, color 0.18s, background-color 0.18s; }
+.favorito:hover { transform: scale(1.08); }
+.favorito.ativo { color: #FF5A6E; }
+.favorito-grande { position: static; width: 44px; height: 44px; border-color: var(--borda-forte); background: var(--branco); }
+.produto-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.produto-topo .cartao-marca a { text-decoration: none; }
+.produto-topo .cartao-marca a:hover { color: var(--tinta); }
+.produto-acoes { display: flex; align-items: center; gap: 12px; }
+.link-acao { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--suave); font-size: 13px; cursor: pointer; }
+.link-acao:hover { color: var(--tinta); }
+.carrinho-topo.favoritos-topo { background: var(--branco); color: var(--tinta); border: 1px solid var(--borda); }
+.carrinho-topo.favoritos-topo:hover { border-color: var(--tinta); background: var(--branco); color: var(--tinta); }
+@media (max-width: 479px) { .instagram-topo { display: none; } } /* no celular estreito o Instagram fica no rodapé e o coração ocupa o lugar */
+
+.frete { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--borda); border-radius: 16px; background: var(--branco); }
+.frete-titulo { font-weight: 600; font-size: 14px; }
+.frete-linha { display: flex; gap: 8px; }
+.frete-linha input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 14px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--papel); color: var(--tinta); }
+.frete-linha .botao { padding: 10px 20px; }
+.frete-ajuda { font-size: 13px; color: var(--suave); align-self: flex-start; }
+.frete-msg { font-size: 14px; }
+.frete-opcoes { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.frete-opcoes li { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--borda); }
+
+.ficha { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin-top: 12px; font-size: 14px; }
+.ficha dt { color: var(--suave); }
+
+.filtros { margin-bottom: 16px; border: 1px solid var(--borda); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+.filtros summary { font-weight: 600; cursor: pointer; }
+.filtros[open] { gap: 14px; }
+.filtros-grupo { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.filtros-grupo p { font-size: 13px; color: var(--suave); }
+.filtros-chips { flex-wrap: wrap; }
+.filtros .link-forte { display: inline-block; margin-top: 12px; font-size: 14px; }
+
+.ajuda { max-width: 860px; }
+.ajuda-atalhos { flex-wrap: wrap; }
+.ajuda .secao { margin-top: 48px; scroll-margin-top: 24px; }
+.ajuda-texto p { color: #D4D4D4; line-height: 1.7; margin-bottom: 12px; max-width: 70ch; }
+.ajuda-texto a:not(.botao) { color: var(--oferta-texto); }
+.tabela-medidas { border-collapse: collapse; margin: 8px 0 16px; min-width: min(100%, 360px); font-variant-numeric: tabular-nums; }
+.tabela-medidas th, .tabela-medidas td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--borda); }
+.tabela-medidas th { font-size: 13px; color: var(--suave); font-weight: 600; }
+.produto > * { min-width: 0; } /* o grid não pode alargar além da tela por causa do conteúdo */

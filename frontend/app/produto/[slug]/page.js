@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getProduct, getProducts, SITE_URL } from '../../../lib/catalog';
+import { getProduct, getProducts, getMaxInstallments, brl, SITE_URL } from '../../../lib/catalog';
 import ProductGrid from '../../../components/ProductGrid';
 import ProductGallery from '../../../components/ProductGallery';
 import Price from '../../../components/Price';
 import { discountLabel } from '../../../lib/catalog';
 import { whatsappUrl } from '../../../lib/whatsapp';
 import SizePicker from '../../../components/SizePicker';
+import FavoriteButton from '../../../components/FavoriteButton';
+import ShareButton from '../../../components/ShareButton';
+import ShippingEstimate from '../../../components/ShippingEstimate';
+
+const sizeLabel = (size) => String(size).replace('.', ',');
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -27,8 +32,14 @@ export default async function Produto({ params }) {
   const p = await getProduct(slug);
   if (!p) notFound();
   // Outros modelos da mesma família; se a API falhar, a seção só não aparece.
-  const related = ((await getProducts({ categoria: p.category.slug, limit: 5 }).catch(() => null))?.items ?? [])
-    .filter((r) => r.slug !== p.slug).slice(0, 4);
+  const [relatedData, installments] = await Promise.all([
+    getProducts({ categoria: p.category.slug, limit: 5 }).catch(() => null),
+    getMaxInstallments(),
+  ]);
+  const related = (relatedData?.items ?? []).filter((r) => r.slug !== p.slug).slice(0, 4);
+  const price = p.salePriceCents ?? p.priceCents;
+  const firstAvailable = p.variants.find((v) => v.available);
+  const sizes = p.variants.filter((v) => v.available).map((v) => sizeLabel(v.size));
 
   // Dados estruturados (Google Shopping / resultados com preço).
   const jsonLd = {
@@ -56,14 +67,25 @@ export default async function Produto({ params }) {
       <div className="produto">
         <ProductGallery images={p.images} badge={p.salePriceCents ? <span className="selo">{discountLabel(p)}</span> : null} />
         <div className="produto-info">
-          <p className="cartao-marca">{p.brand.name}</p>
+          <div className="produto-topo">
+            <p className="cartao-marca"><Link href={`/marca/${p.brand.slug}`}>{p.brand.name}</Link></p>
+            <div className="produto-acoes">
+              <ShareButton title={p.name} />
+              <FavoriteButton slug={p.slug} name={p.name} large />
+            </div>
+          </div>
           <h1 className="titulo-produto">{p.name}</h1>
           <Price product={p} large />
+          {installments > 1 && p.available && (
+            <p className="parcelas">ou em até {installments}x de {brl(Math.ceil(price / installments))} no cartão · à vista no Pix</p>
+          )}
           {p.shortDescription && <p>{p.shortDescription}</p>}
 
           <SizePicker product={{ name: p.name, variants: p.variants, priceCents: p.salePriceCents ?? p.priceCents }} />
+          {firstAvailable && <ShippingEstimate variantId={firstAvailable.id} />}
           <ul className="garantias">
             <li>Enviamos para todo o Brasil pelos Correios</li>
+            <li>7 dias após receber para desistir da compra (<Link href="/ajuda#trocas">trocas e devoluções</Link>)</li>
             <li>Pagamento por Pix ou cartão, com ambiente seguro do Mercado Pago</li>
             <li>Dúvida sobre tamanho? <a href={whatsappUrl(`Olá, Charada! Tenho uma dúvida sobre o tamanho do ${p.name}.`)} target="_blank" rel="noopener noreferrer">Chama no WhatsApp</a></li>
           </ul>
@@ -74,6 +96,15 @@ export default async function Produto({ params }) {
               <p>{p.description}</p>
             </details>
           )}
+          <details className="descricao">
+            <summary>Ficha técnica</summary>
+            <dl className="ficha">
+              <dt>Marca</dt><dd>{p.brand.name}</dd>
+              <dt>Modelo</dt><dd>{p.category.name}</dd>
+              <dt>Tamanhos em estoque</dt><dd>{sizes.length ? sizes.join(', ') : 'Nenhum no momento'}</dd>
+              <dt>Numeração</dt><dd>Brasileira (<Link href="/ajuda#medidas">tabela de medidas</Link>)</dd>
+            </dl>
+          </details>
         </div>
       </div>
       {related.length > 0 && (
