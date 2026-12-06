@@ -1,4 +1,4 @@
-// Aplica as migrações (database/migrations/*.sql) em ordem, uma única vez cada.
+// Aplica as migrações (database/ddl/*.sql) em ordem, uma única vez cada.
 // Segurança:
 //  - Exige --expect=<ambiente> e só roda se coincidir com APP_ENV (impede, por exemplo,
 //    rodar a migração de teste contra o banco de desenvolvimento ou de produção).

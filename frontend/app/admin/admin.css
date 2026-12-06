@@ -12,6 +12,10 @@ body:has(.adm) > .whats-flutuante { display: none; }
 @media (max-width: 640px) { .adm-top nav { order: 3; flex-basis: 100%; } }
 .adm-page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 20px; }
 .adm-page h1 { font-size: 1.6rem; }
+/* Títulos com o peso e o tamanho de antes (o Bootstrap usa peso 500 e tamanhos maiores) */
+.adm h1, .adm h2, .adm h3 { font-weight: 700; }
+.adm-login h1 { font-size: 2rem; }
+.adm h2 { font-size: 1.5rem; } .adm h3 { font-size: 1.17rem; }
 .adm-page section { display: grid; gap: 10px; }
 .adm-login { max-width: 380px; margin: 0 auto; padding: 15vh 16px; display: grid; gap: 16px; }
 .adm .card { background: var(--cor-fundo); }

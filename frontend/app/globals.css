@@ -1,3 +1,12 @@
+/* Bootstrap fica numa camada (layer): serve de base e utilitários, mas qualquer regra deste arquivo vence a dele,
+   então o visual da loja continua o mesmo. Use as classes do Bootstrap (form-control, is-invalid, table...) onde ajudarem. */
+@import "bootstrap/dist/css/bootstrap.min.css" layer(bootstrap);
+/* O "reboot" do Bootstrap muda o peso, o tamanho e as margens dos títulos: aqui voltam ao padrão de antes. */
+h1, h2, h3, h4, h5, h6 { font-weight: bold; line-height: inherit; }
+h1 { font-size: 2em; } h2 { font-size: 1.5em; } h3 { font-size: 1.17em; } h4 { font-size: 1em; }
+legend { float: none; width: auto; line-height: inherit; }
+code { color: inherit; }
+
 /* Identidade inspirada no Instagram @charadaimportss_: fundo preto, logo branco neon e o verde de destaque.
    Os nomes das variáveis são papéis: --papel = fundo da página, --tinta = texto, --branco = superfícies (cards, campos). */
 :root {
@@ -501,3 +510,21 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
   .galeria-principal.com-zoom:hover img.foto, .cartao a:hover, .cartao a:focus-visible, .cartao a:hover img.foto, .carrinho-topo:hover, .galeria-seta:hover, .botao:hover, .estilo:hover, .passos li:hover, .instagram-topo:hover, .logo:hover { transform: none; }
   .botao.carregando::after { display: none; }
 }
+
+/* Celular: ajustes da revisão de responsividade */
+.galeria-foto .foto-vazia { display: grid; } /* a regra da galeria (display: block) tirava a silhueta do centro */
+.secao-titulo .link-seta { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 999px) { .topo-linha { column-gap: 12px; } .busca { min-width: 160px; } } /* busca, Instagram e sacola cabem numa linha até em 320px */
+@media (max-width: 899px) {
+  .rodape ul { gap: 0; }
+  .rodape li { padding: 10px 0; }
+  .rodape li a { display: inline-block; padding: 10px 0; margin: -10px 0; } /* área de toque de ~40px */
+}
+@media (pointer: coarse) { .link-botao { padding: 12px 0; margin-top: 0; } }
+
+/* Formulário de compra: estados de validação do Bootstrap (is-invalid / invalid-feedback / form-text) nas cores da loja */
+.campo input.is-invalid, .campo select.is-invalid { border-color: var(--erro); }
+.campo input.is-invalid:focus-visible, .campo select.is-invalid:focus-visible { outline-color: var(--erro); }
+.campo .invalid-feedback { display: block; margin: 0; font-size: 13px; font-weight: 500; color: var(--erro); }
+.campo .form-text { margin: 0; font-size: 13px; font-weight: 400; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; }
+.envios .spinner-border, .campo .spinner-border { --bs-spinner-width: 14px; --bs-spinner-height: 14px; --bs-spinner-border-width: 2px; color: var(--sinal); vertical-align: -2px; margin-right: 4px; }

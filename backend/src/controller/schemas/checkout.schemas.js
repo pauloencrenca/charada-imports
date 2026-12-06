@@ -1,10 +1,13 @@
 import { z } from 'zod';
-import { isValidCpf, normalizeCpf } from '../../utils/cpf.js';
+import { validacaoCpfCnpj, normalizeDocumento } from '../../domain/documento.domain.js';
+import { isValidCepFormat, normalizeCep } from '../../domain/cep.domain.js';
 
 export const MAX_QTY_PER_ITEM = 5;
 const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 
-export const cepSchema = z.string().transform((s) => s.replace(/\D/g, '')).pipe(z.string().regex(/^\d{8}$/, 'CEP inválido'));
+// CEP: só números (o hífen é opcional). Letras ou outros símbolos são recusados.
+export const cepSchema = z.string().refine(isValidCepFormat, 'CEP inválido: use 8 números').transform(normalizeCep);
+export const cepParamsSchema = z.object({ cep: cepSchema });
 
 export const itemsSchema = z
   .array(z.object({
@@ -26,14 +29,21 @@ export const checkoutSchema = z.object({
   customer: z.object({
     name: text(120).refine((n) => n.split(/\s+/).length >= 2, 'Informe nome e sobrenome'),
     email: z.email().max(190).transform((e) => e.toLowerCase()),
-    cpf: z.string().refine(isValidCpf, 'CPF inválido').transform(normalizeCpf),
-    phone: z.string().transform((s) => s.replace(/\D/g, '')).pipe(z.string().regex(/^\d{10,11}$/, 'Telefone inválido')).optional(),
+    // CPF (até 11, só números) ou CNPJ (14, letras e números). Campo continua se chamando cpf na API.
+    cpf: z.string().refine((v) => validacaoCpfCnpj(v) !== null, 'CPF ou CNPJ inválido').transform(normalizeDocumento),
+    // Celular é opcional; se vier preenchido, só números (pontuação comum aceita) com DDD: 10 ou 11 dígitos.
+    phone: z.string().trim()
+      .refine((s) => /^[\d\s()+-]*$/.test(s), 'Celular deve ter só números')
+      .transform((s) => s.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''))
+      .pipe(z.string().regex(/^$|^[1-9]{2}9?\d{8}$/, 'Celular inválido: informe DDD e número'))
+      .transform((s) => s || undefined)
+      .optional(),
   }),
   address: z.object({
     recipientName: text(120),
     cep: cepSchema,
     street: text(160),
-    number: text(20),
+    number: z.string().trim().regex(/^(\d{1,6}[A-Za-z]?|S\/?N)$/i, 'Número inválido: use só números (ou S/N)'),
     complement: z.string().trim().max(80).optional(),
     district: text(80),
     city: text(80),

@@ -1,7 +1,7 @@
 // Regras de validação do catálogo. Os schemas de ESCRITA (product/variant/image) ficam prontos
 // para o painel administrativo (Etapa 4); os de LEITURA (query) são usados já pela API pública.
 import { z } from 'zod';
-import { isValidShoeSize, MIN_SIZE, MAX_SIZE } from '../../utils/catalogRules.js';
+import { isValidShoeSize, MIN_SIZE, MAX_SIZE } from '../../domain/catalog.domain.js';
 
 export const MAX_PAGE_SIZE = 48;
 export const DEFAULT_PAGE_SIZE = 24;

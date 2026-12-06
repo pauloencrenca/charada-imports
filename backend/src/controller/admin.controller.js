@@ -1,17 +1,17 @@
 // Rotas do PAINEL (/api/admin). Tudo, exceto o login, exige sessão de admin.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { validate } from '../../middlewares/validate.js';
+import { validate } from '../middlewares/validate.js';
 import {
   login, logout, readSessionToken, setSessionCookie, clearSessionCookie, requireAdmin, requireJsonForWrites,
-} from './admin.auth.js';
+} from '../app/adminAuth.app.js';
 import {
   loginSchema, idParamsSchema, adminListQuerySchema, productWriteSchema, variantWriteSchema, variantUpdateSchema,
   imageWriteSchema, imageUpdateSchema, lookupCreateSchema, lookupKindSchema, auditQuerySchema,
-} from './admin.schemas.js';
-import * as admin from './admin.service.js';
-import { listAudit } from './audit.js';
-import { createUploadSignature } from './cloudinary.js';
+} from './schemas/admin.schemas.js';
+import * as admin from '../app/admin.app.js';
+import { listAudit } from '../app/audit.app.js';
+import { createUploadSignature } from '../domain/externalProxy/cloudinary.proxy.js';
 
 const router = Router();
 const ctx = (req) => ({ adminId: req.admin.id, ip: req.ip });

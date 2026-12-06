@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { verifyWebhookSignature, toPayment } from '../src/modules/checkout/mercadoPago.js';
+import { verifyWebhookSignature, toPayment } from '../src/domain/externalProxy/mercadoPago.proxy.js';
 
 const secret = 'segredo-de-teste';
 const sign = (manifest) => createHmac('sha256', secret).update(manifest).digest('hex');

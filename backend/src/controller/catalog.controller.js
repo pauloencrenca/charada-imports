@@ -1,10 +1,10 @@
 // Rotas PÚBLICAS do catálogo (somente leitura).
 import { Router } from 'express';
-import { env } from '../../config/env.js';
-import { validate } from '../../middlewares/validate.js';
-import { AppError } from '../../utils/AppError.js';
-import { listQuerySchema, slugParamsSchema, categoriesQuerySchema } from './catalog.schemas.js';
-import { listProducts, getProductBySlug, listCategories, listBrands, listBanners } from './catalog.service.js';
+import { env } from '../config/env.js';
+import { validate } from '../middlewares/validate.js';
+import { AppError } from '../utils/AppError.js';
+import { listQuerySchema, slugParamsSchema, categoriesQuerySchema } from './schemas/catalog.schemas.js';
+import { listProducts, getProductBySlug, listCategories, listBrands, listBanners } from '../app/catalog.app.js';
 
 const router = Router();
 const options = { includeDemo: env.APP_ENV !== 'production' }; // [DEMO] nunca aparece em produção

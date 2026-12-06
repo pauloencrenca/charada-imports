@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isAvailable, isValidShoeSize, imageOrFallback } from '../src/utils/catalogRules.js';
+import { isAvailable, isValidShoeSize, imageOrFallback } from '../src/domain/catalog.domain.js';
 
 test('disponível somente quando estoque - reservas > 0', () => {
   assert.equal(isAvailable(5, 2), true);

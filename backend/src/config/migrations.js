@@ -1,11 +1,11 @@
-// Fonte única da verdade sobre as migrações: lê os arquivos de database/migrations
+// Fonte única da verdade sobre as migrações: lê os arquivos de database/ddl
 // e compara com o que o banco registrou. Usado pelo script de migração e pelo /ready.
 import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-export const MIGRATIONS_DIR = fileURLToPath(new URL('../../../database/migrations/', import.meta.url));
+export const MIGRATIONS_DIR = fileURLToPath(new URL('../../../database/ddl/', import.meta.url));
 
 // Retorna [{ name, sql, checksum }] em ordem alfabética (001_, 002_...).
 // CRLF (Windows) vira LF antes do checksum, para o resultado ser igual em qualquer computador.

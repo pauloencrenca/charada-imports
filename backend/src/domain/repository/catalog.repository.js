@@ -1,10 +1,8 @@
-// Consultas do catálogo PÚBLICO (somente leitura).
+// Acesso ao banco do catálogo PÚBLICO (somente leitura). Só SQL: quem monta a resposta é app/catalog.app.js.
 // Visível = produto 'active', não excluído, com marca e categoria ativas.
 // includeDemo = false (produção) esconde tudo que tem is_demo = 1.
-// Estoque: a API devolve só disponível/indisponível, nunca quantidades.
 import { db } from '../../config/db.js';
 import { escapeLike } from '../../utils/sql.js';
-import { isAvailable, imageOrFallback } from '../../utils/catalogRules.js';
 
 // Promoção vale só dentro das datas (NULL = sem limite). Datas gravadas em UTC.
 const SALE_ACTIVE = `p.promo_price_cents IS NOT NULL
@@ -31,33 +29,18 @@ export function visibleWhere(includeDemo) {
   return where;
 }
 
-const toProduct = (r) => ({
-  slug: r.slug,
-  name: r.name,
-  brand: { name: r.brand_name, slug: r.brand_slug },
-  category: { name: r.category_name, slug: r.category_slug },
-  priceCents: r.price_cents,
-  salePriceCents: r.sale_price_cents ?? null,
-});
-
 // Imagens e tamanhos de vários produtos em 2 consultas (sem uma consulta por produto).
-async function loadImagesAndVariants(ids) {
+export async function findImagesAndVariants(ids) {
   const [images] = await db.query(
     'SELECT product_id, url, alt_text FROM product_images WHERE product_id IN (?) ORDER BY product_id, position, id', [ids]
   );
   const [variants] = await db.query(
     'SELECT id, product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id IN (?) AND active = 1 ORDER BY product_id, size', [ids]
   );
-  const byId = new Map(ids.map((id) => [id, { images: [], variants: [] }]));
-  for (const i of images) byId.get(i.product_id).images.push(i);
-  for (const v of variants) {
-    // id = variantId usado pelo carrinho e pelo checkout
-    byId.get(v.product_id).variants.push({ id: v.id, size: Number(v.size), available: isAvailable(v.stock_qty, v.reserved_qty) });
-  }
-  return byId;
+  return { images, variants };
 }
 
-export async function listProducts(filters, { includeDemo }) {
+export async function findProducts(filters, { includeDemo }) {
   const where = visibleWhere(includeDemo);
   const params = [];
   if (filters.category) { where.push('c.slug = ?'); params.push(filters.category); }
@@ -83,36 +66,20 @@ export async function listProducts(filters, { includeDemo }) {
     `SELECT ${COLUMNS} ${FROM} ${whereSql} ORDER BY ${ORDER_BY[filters.order]} LIMIT ? OFFSET ?`,
     [...params, filters.limit, (filters.page - 1) * filters.limit]
   );
-
-  const extra = rows.length ? await loadImagesAndVariants(rows.map((r) => r.id)) : new Map();
-  const items = rows.map((r) => {
-    const { images, variants } = extra.get(r.id);
-    const availableSizes = variants.filter((v) => v.available).map((v) => v.size);
-    return { ...toProduct(r), image: imageOrFallback(images[0], r.name), available: availableSizes.length > 0, availableSizes };
-  });
-  return { items, page: filters.page, limit: filters.limit, total, totalPages: Math.ceil(total / filters.limit) };
+  return { rows, total };
 }
 
-export async function getProductBySlug(slug, { includeDemo }) {
+export async function findProductBySlug(slug, { includeDemo }) {
   const where = [...visibleWhere(includeDemo), 'p.slug = ?'];
   const [[row]] = await db.query(
     `SELECT ${COLUMNS}, p.short_description, p.description ${FROM} WHERE ${where.join(' AND ')}`, [slug]
   );
-  if (!row) return null;
-  const { images, variants } = (await loadImagesAndVariants([row.id])).get(row.id);
-  return {
-    ...toProduct(row),
-    shortDescription: row.short_description,
-    description: row.description,
-    images: images.length ? images.map((i) => imageOrFallback(i, row.name)) : [imageOrFallback(null, row.name)],
-    available: variants.some((v) => v.available),
-    variants,
-  };
+  return row ?? null;
 }
 
 // Só categorias com ao menos um produto visível (sem páginas vazias no menu).
 // Com `brand` (slug): só as famílias que têm produto visível dessa marca.
-export async function listCategories({ includeDemo }, brand) {
+export async function findCategories({ includeDemo }, brand) {
   const where = [...visibleWhere(includeDemo), 'p.category_id = c.id'];
   const params = [];
   if (brand) { where.push('b.slug = ?'); params.push(brand); }
@@ -126,7 +93,7 @@ export async function listCategories({ includeDemo }, brand) {
 }
 
 // Só marcas ativas e não-demo com ao menos um produto visível e não-demo, em qualquer ambiente.
-export async function listBrands() {
+export async function findBrands() {
   const where = [...visibleWhere(false), 'p.brand_id = b.id'];
   const [rows] = await db.query(
     `SELECT b.name, b.slug FROM brands b
@@ -137,17 +104,12 @@ export async function listBrands() {
 }
 
 // Banners da home: ativos e dentro das datas (NULL = sem limite). Datas em UTC.
-export async function listBanners({ includeDemo }) {
+export async function findBanners({ includeDemo }) {
   const where = ['active = 1', '(starts_at IS NULL OR starts_at <= UTC_TIMESTAMP())', '(ends_at IS NULL OR ends_at > UTC_TIMESTAMP())'];
   if (!includeDemo) where.push('is_demo = 0');
   const [rows] = await db.query(
     `SELECT title, subtitle, cta_label, cta_url, image_url, image_alt FROM home_banners
      WHERE ${where.join(' AND ')} ORDER BY position, id LIMIT 10`
   );
-  return rows.map((r) => ({
-    title: r.title,
-    subtitle: r.subtitle,
-    cta: r.cta_label && r.cta_url ? { label: r.cta_label, url: r.cta_url } : null,
-    image: r.image_url ? { url: r.image_url, alt: r.image_alt } : null,
-  }));
+  return rows;
 }

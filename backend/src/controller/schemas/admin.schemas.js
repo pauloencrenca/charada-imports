@@ -1,7 +1,7 @@
 // Validação das entradas do painel. Os schemas de produto, tamanho e imagem já existiam no catálogo.
 import { z } from 'zod';
 
-export { productWriteSchema, variantWriteSchema, imageWriteSchema } from '../catalog/catalog.schemas.js';
+export { productWriteSchema, variantWriteSchema, imageWriteSchema } from './catalog.schemas.js';
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('E-mail inválido').max(190),

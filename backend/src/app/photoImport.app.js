@@ -4,12 +4,12 @@
 // Rodar de novo não repete: cada arquivo vira um public_id fixo e o que já está no produto é pulado.
 import { readdir, readFile } from 'node:fs/promises';
 import { join, extname, basename } from 'node:path';
-import { db } from '../../config/db.js';
-import { env } from '../../config/env.js';
-import { slugify } from '../../utils/slug.js';
-import { imageWriteSchema } from '../catalog/catalog.schemas.js';
-import { addImage } from './admin.service.js';
-import { uploadFromServer } from './cloudinary.js';
+import { env } from '../config/env.js';
+import { slugify } from '../utils/slug.js';
+import { imageWriteSchema } from '../controller/schemas/catalog.schemas.js';
+import { addImage } from './admin.app.js';
+import { findProductBySlug, findImagePublicIds } from '../domain/repository/admin.repository.js';
+import { uploadFromServer } from '../domain/externalProxy/cloudinary.proxy.js';
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -20,11 +20,11 @@ export async function importPhotoFolders(rootDir, ctx, { upload = uploadFromServ
   const folders = (await readdir(rootDir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort(byName);
 
   for (const slug of folders) {
-    const [[product]] = await db.query('SELECT id, name FROM products WHERE slug = ? AND deleted_at IS NULL', [slug]);
+    const product = await findProductBySlug(slug);
     if (!product) { summary.unknownFolders.push(slug); continue; }
 
-    const [existing] = await db.query('SELECT public_id FROM product_images WHERE product_id = ?', [product.id]);
-    const known = new Set(existing.map((r) => r.public_id));
+    const existing = await findImagePublicIds(product.id);
+    const known = new Set(existing);
     let position = existing.length;
     const files = (await readdir(join(rootDir, slug), { withFileTypes: true }))
       .filter((f) => f.isFile() && IMAGE_EXT.has(extname(f.name).toLowerCase())).map((f) => f.name).sort(byName);

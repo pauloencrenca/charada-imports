@@ -1,11 +1,14 @@
 // `npm run dev` na raiz: instala o que faltar e sobe API (3001) e site (3000) juntos. Ctrl+C encerra os dois.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, copyFileSync } from 'node:fs';
+import { existsSync, copyFileSync, statSync } from 'node:fs';
 
 const run = (dir, args, opts) => spawn('npm', args, { cwd: dir, shell: true, ...opts });
 
 for (const dir of ['backend', 'frontend']) {
-  if (!existsSync(`${dir}/node_modules`)) {
+  // Instala quando falta node_modules ou quando o package-lock mudou depois da última instalação (ex.: pacote novo no git pull).
+  const stale = !existsSync(`${dir}/node_modules/.package-lock.json`)
+    || statSync(`${dir}/package-lock.json`).mtimeMs > statSync(`${dir}/node_modules/.package-lock.json`).mtimeMs;
+  if (stale) {
     console.log(`[${dir}] instalando dependências...`);
     if (spawnSync('npm', ['install'], { cwd: dir, shell: true, stdio: 'inherit' }).status !== 0) process.exit(1);
   }
@@ -14,6 +17,11 @@ for (const dir of ['backend', 'frontend']) {
 if (!existsSync('frontend/.env.local')) copyFileSync('frontend/.env.example', 'frontend/.env.local');
 if (!existsSync('backend/.env.development')) {
   console.error('[backend] falta backend/.env.development: copie backend/.env.example e preencha DB_USER/DB_PASSWORD (README, passo 3).');
+}
+
+// Aplica migrações novas do banco (só as que faltam; nunca apaga nada). Sem MySQL, o site sobe mesmo assim.
+if (existsSync('backend/.env.development')) {
+  spawnSync('npm', ['run', 'migrate'], { cwd: 'backend', shell: true, stdio: 'inherit' });
 }
 
 const children = ['backend', 'frontend'].map((dir) => {

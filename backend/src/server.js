@@ -4,7 +4,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { db } from './config/db.js';
 import { createLifecycle } from './lifecycle.js';
-import { expireOrders } from './modules/checkout/checkout.service.js';
+import { expireOrders } from './app/checkout.app.js';
 
 async function start() {
   // 1) Falhar rápido e com mensagem clara se o MySQL não responde

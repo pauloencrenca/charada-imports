@@ -8,7 +8,7 @@ import {
   DEMO_PREFIX, DEMO_BRANDS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_BANNERS, seedDemo, runDemoSeed,
 } from '../src/seed/demoSeed.js';
 import { slugify } from '../src/utils/slug.js';
-import { isValidShoeSize } from '../src/utils/catalogRules.js';
+import { isValidShoeSize } from '../src/domain/catalog.domain.js';
 
 // ---------- dublê de conexão: entende só as consultas que o seed faz ----------
 function fakeDb({ database = 'charada_dev', tables: initial = {}, lockFree = true } = {}) {

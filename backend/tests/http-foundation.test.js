@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { validate } from '../src/middlewares/validate.js';
 import { errorHandler } from '../src/middlewares/errorHandler.js';
 import { AppError } from '../src/utils/AppError.js';
-import { listQuerySchema } from '../src/modules/catalog/catalog.schemas.js';
+import { listQuerySchema } from '../src/controller/schemas/catalog.schemas.js';
 
 const app = express();
 app.use(express.json());

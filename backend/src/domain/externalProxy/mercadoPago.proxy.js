@@ -63,7 +63,7 @@ function common(order, customer) {
       email: customer.email,
       first_name: firstName,
       last_name: rest.join(' ') || undefined,
-      identification: { type: 'CPF', number: customer.cpf },
+      identification: { type: customer.cpf.length === 14 ? 'CNPJ' : 'CPF', number: customer.cpf },
     },
   };
 }
