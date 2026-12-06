@@ -77,3 +77,18 @@ export function toPublicOrder({ order: o, items, payment: pay }) {
     } : null,
   };
 }
+
+// O que o painel pode fazer com um pedido, a partir de cada status. Pagamento aprovado/recusado/reembolsado
+// só muda pelo Mercado Pago (webhook); o painel cuida do envio e do cancelamento de quem não pagou.
+export const ADMIN_TRANSITIONS = {
+  pending_payment: ['canceled'],
+  paid: ['shipped'],
+  shipped: ['shipped', 'delivered'], // shipped -> shipped corrige o código de rastreio
+};
+
+export function assertAdminTransition(from, to, trackingCode) {
+  if (!ADMIN_TRANSITIONS[from]?.includes(to)) {
+    throw AppError.badRequest(`Não é possível passar um pedido de "${from}" para "${to}" pelo painel`);
+  }
+  if (to === 'shipped' && !trackingCode) throw AppError.badRequest('Informe o código de rastreio para marcar como enviado');
+}

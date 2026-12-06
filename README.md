@@ -263,3 +263,17 @@ Exemplos: `SELECT fn_validacao_cpf_cnpj('12.ABC.345/01DE-35');` → `CNPJ` · `C
 O Bootstrap 5 é carregado **numa camada CSS** (`@import ... layer(bootstrap)` no topo de `app/globals.css`): qualquer regra da loja
 vence a dele, então o visual continua o mesmo. Use as classes do Bootstrap para o que faltar (`is-invalid`, `invalid-feedback`,
 `form-text`, `spinner-border`, utilitários...). O formulário de compra já usa os estados de validação dele.
+
+# Pedidos no painel (`/admin/pedidos`)
+Sem migração nova. O painel abre nos pedidos **pagos a enviar**. Em cada pedido:
+- **Marcar como enviado**: exige o código de rastreio, que aparece para o cliente na página do pedido.
+- **Marcar como entregue** e **Corrigir rastreio** (pedido já enviado).
+- **Cancelar**: só pedido que ainda aguarda pagamento; devolve os pares reservados ao estoque.
+  Pedido pago se devolve pelo reembolso no Mercado Pago (o aviso muda o status para "Reembolsado").
+Toda mudança entra no histórico do pedido e na auditoria (`order.status`).
+
+| Método | Rota | Para quê |
+|---|---|---|
+| GET | `/api/admin/orders?status=&q=&page=` | lista (busca por código, nome ou e-mail) e contagem por status |
+| GET | `/api/admin/orders/:id` | pedido completo: cliente, endereço, itens, pagamentos e histórico |
+| PATCH | `/api/admin/orders/:id/status` | `{status: 'shipped'\|'delivered'\|'canceled', trackingCode?, note?}` |

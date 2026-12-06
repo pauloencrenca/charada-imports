@@ -126,13 +126,13 @@ async function createOrderTx(conn, input, shipping, expiresAt) {
 
 // ---------- Mudanças de status (todas idempotentes: o mesmo aviso duas vezes não baixa estoque duas vezes) ----------
 
-async function setStatus(conn, order, to, note) {
+export async function setStatus(conn, order, to, note) {
   await repo.updateOrderStatus(conn, order.id, to);
   await repo.insertStatusHistory(conn, order.id, order.status, to, note);
 }
 
 // Devolve a reserva de um pedido que ainda aguarda pagamento. Em qualquer outro status não faz nada.
-async function releaseTx(conn, order, to, note) {
+export async function releaseTx(conn, order, to, note) {
   if (order?.status !== 'pending_payment') return false;
   for (const i of await repo.lockOrderItems(conn, order.id)) await repo.releaseVariant(conn, i.variant_id, i.quantity);
   await setStatus(conn, order, to, note);
