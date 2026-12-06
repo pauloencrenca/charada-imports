@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { readCart, writeCart, shopApi, toItems, sizeLabel, brl } from '../../lib/shop';
+import { validarCompra, mascaraCep, mascaraDocumento, mascaraCelular, mascaraNumero } from '../../lib/validacao';
 
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const EMPTY = { name: '', email: '', cpf: '', phone: '', recipientName: '', cep: '', street: '', number: '', complement: '', district: '', city: '', uf: '' };
+const MASCARAS = { cep: mascaraCep, cpf: mascaraDocumento, phone: mascaraCelular, number: mascaraNumero };
 const CARD_ERROR = 'Não foi possível carregar o pagamento com cartão. Use o Pix ou tente de novo mais tarde.';
 
 function loadMercadoPago() {
@@ -42,6 +44,8 @@ export default function FinalizarCompra() {
   const [cardError, setCardError] = useState(null);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
+  const [touched, setTouched] = useState({}); // erro só aparece depois que o cliente sai do campo (ou tenta enviar)
+  const [cepStatus, setCepStatus] = useState('idle'); // idle | loading | ok | notfound
   const cardForm = useRef(null);
   const busy = useRef(false); // trava clique duplo antes de o estado atualizar
 
@@ -54,23 +58,47 @@ export default function FinalizarCompra() {
     shopApi('/checkout/config').then(setConfig).catch(() => setConfig({ mercadoPagoPublicKey: null, maxInstallments: 1 }));
   }, []);
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: (MASCARAS[field] ?? String)(e.target.value) }));
   const cep = form.cep.replace(/\D/g, '');
+  const errors = validarCompra(form);
+  if (cepStatus === 'notfound') errors.cep = 'CEP não encontrado. Confira os números.';
+  const showError = (field) => (touched[field] ? errors[field] : null);
+  // Props de cada campo: máscara, aviso ao sair do campo e o estado de erro do Bootstrap (is-invalid).
+  const field = (name) => ({
+    value: form[name], onChange: set(name), onBlur: () => setTouched((t) => ({ ...t, [name]: true })),
+    className: showError(name) ? 'is-invalid' : undefined, 'aria-invalid': showError(name) ? true : undefined,
+    'aria-describedby': showError(name) ? `erro-${name}` : undefined,
+  });
+  const feedback = (name) => showError(name) && <span id={`erro-${name}`} className="invalid-feedback">{errors[name]}</span>;
 
-  // CEP completo: calcula o frete e preenche o endereço (ViaCEP) quando os campos estão vazios.
+  // CEP completo: a loja confere se o CEP existe (e preenche o endereço vazio); só então calcula o frete.
   useEffect(() => {
     setShippingId('');
+    setCepStatus('idle');
     if (cep.length !== 8 || !cart?.length) { setShipping({ status: 'idle', options: [], error: null }); return; }
     let live = true;
+    setCepStatus('loading');
     setShipping({ status: 'loading', options: [], error: null });
-    fetch(`https://viacep.com.br/ws/${cep}/json/`).then((r) => r.json()).then((a) => {
-      if (!live || a.erro) return;
-      setForm((f) => ({ ...f, street: f.street || a.logradouro, district: f.district || a.bairro, city: f.city || a.localidade, uf: f.uf || a.uf }));
-    }).catch(() => {}); // sem autopreenchimento, o cliente digita
-    shopApi('/shipping/quote', { cep, items: toItems(cart) })
-      .then(({ options }) => {
+    shopApi(`/cep/${cep}`).then((a) => {
+      if (!live) return true;
+      setCepStatus('ok');
+      setForm((f) => ({ ...f, street: f.street || a.street, district: f.district || a.district, city: f.city || a.city, uf: f.uf || a.uf }));
+      return true;
+    }, (e) => {
+      if (!live) return false;
+      if (e.status === 404 || e.status === 400) {
+        setCepStatus('notfound');
+        setTouched((t) => ({ ...t, cep: true }));
+        setShipping({ status: 'idle', options: [], error: null });
+        return false;
+      }
+      setCepStatus('ok'); // consulta fora do ar: o cliente digita o endereço e o frete confere o CEP
+      return true;
+    }).then((ok) => ok && live && shopApi('/shipping/quote', { cep, items: toItems(cart) }))
+      .then((res) => {
+        if (!res) return;
         if (!live) return;
-        const opts = onlyCorreios(options);
+        const opts = onlyCorreios(res.options);
         setShipping({ status: 'ok', options: opts, error: opts.length ? null : 'Não há opção de envio para este CEP.' });
         if (opts.length === 1) setShippingId(opts[0].id);
       })
@@ -124,6 +152,12 @@ export default function FinalizarCompra() {
   async function submit(e) {
     e.preventDefault();
     if (busy.current) return;
+    const invalid = Object.keys(errors);
+    if (invalid.length) {
+      setTouched(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, true])));
+      document.querySelector(`[name="${invalid[0]}"]`)?.focus();
+      return setError('Confira os campos marcados em vermelho.');
+    }
     if (!freight) return setError('Calcule o frete e escolha a forma de envio.');
     busy.current = true;
     setSending(true);
@@ -139,7 +173,7 @@ export default function FinalizarCompra() {
       const order = await shopApi('/checkout', {
         idempotencyKey: crypto.randomUUID(), // uma chave por tentativa; o botão fica travado enquanto envia
         items: toItems(cart),
-        customer: { name: form.name, email: form.email, cpf: form.cpf, phone: form.phone || undefined },
+        customer: { name: form.name.trim(), email: form.email.trim(), cpf: form.cpf, phone: form.phone || undefined },
         address: {
           recipientName: form.recipientName || form.name, cep, street: form.street, number: form.number,
           complement: form.complement || undefined, district: form.district, city: form.city, uf: form.uf,
@@ -173,7 +207,7 @@ export default function FinalizarCompra() {
   return (
     <div className="finalizar">
       <h1 className="titulo-pagina">Finalizar compra</h1>
-      <form id="form-dados" onSubmit={submit} className="etapas">
+      <form id="form-dados" onSubmit={submit} className="etapas" noValidate>
         <section className="etapa" aria-labelledby="e1">
           <h2 id="e1"><span className="etapa-num">1</span>Seu pedido</h2>
           {quoteError && <p className="erro" role="alert">{quoteError}</p>}
@@ -194,11 +228,12 @@ export default function FinalizarCompra() {
 
         <section className="etapa" aria-labelledby="e2">
           <h2 id="e2"><span className="etapa-num">2</span>Frete</h2>
-          <label className="campo campo-cep">CEP de entrega<input required inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" maxLength={9} pattern="\d{5}-?\d{3}" title="CEP com 8 números" value={form.cep} onChange={set('cep')} /></label>
+          <label className="campo campo-cep">CEP de entrega<input name="cep" required inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" maxLength={9} {...field('cep')} />{feedback('cep')}
+            {cepStatus === 'loading' && <span className="form-text" role="status"><span className="spinner-border spinner-border-sm" aria-hidden="true" /> Conferindo o CEP…</span>}</label>
           <fieldset className="envios">
             <legend>Forma de envio</legend>
             {shipping.status === 'idle' && <p className="muted">Digite o CEP para ver as opções.</p>}
-            {shipping.status === 'loading' && <p className="muted" role="status">Calculando o frete…</p>}
+            {shipping.status === 'loading' && <p className="muted" role="status"><span className="spinner-border spinner-border-sm" aria-hidden="true" /> Calculando o frete…</p>}
             {shipping.error && <p className="erro" role="alert">{shipping.error}</p>}
             {shipping.options.map((o) => (
               <label key={o.id} className="envio">
@@ -213,21 +248,21 @@ export default function FinalizarCompra() {
         <section className="etapa" aria-labelledby="e3">
           <h2 id="e3"><span className="etapa-num">3</span>Seus dados e endereço</h2>
           <div className="campos">
-            <label className="campo">Nome completo<input required autoComplete="name" pattern="\S+\s+\S.*" title="Informe nome e sobrenome" value={form.name} onChange={set('name')} /></label>
-            <label className="campo">E-mail<input required type="email" autoComplete="email" value={form.email} onChange={set('email')} /></label>
-            <label className="campo">CPF<input required inputMode="numeric" placeholder="000.000.000-00" pattern="\d{3}\.?\d{3}\.?\d{3}-?\d{2}" title="CPF com 11 números" value={form.cpf} onChange={set('cpf')} /></label>
-            <label className="campo">Celular (opcional)<input type="tel" autoComplete="tel" placeholder="(11) 90000-0000" value={form.phone} onChange={set('phone')} /></label>
+            <label className="campo">Nome completo<input name="name" required autoComplete="name" {...field('name')} />{feedback('name')}</label>
+            <label className="campo">E-mail<input name="email" required type="email" autoComplete="email" {...field('email')} />{feedback('email')}</label>
+            <label className="campo">CPF ou CNPJ<input name="cpf" required autoComplete="off" autoCapitalize="characters" placeholder="000.000.000-00" maxLength={18} {...field('cpf')} />{feedback('cpf')}</label>
+            <label className="campo">Celular (opcional)<input name="phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="(11) 90000-0000" maxLength={15} {...field('phone')} />{feedback('phone')}</label>
             <label className="campo campo-largo">Nome de quem recebe<input autoComplete="shipping name" placeholder={form.name || 'Se ficar vazio, usamos o seu nome'} value={form.recipientName} onChange={set('recipientName')} /></label>
-            <label className="campo">Rua<input required autoComplete="address-line1" value={form.street} onChange={set('street')} /></label>
-            <label className="campo">Número<input required value={form.number} onChange={set('number')} /></label>
+            <label className="campo">Rua<input name="street" required autoComplete="address-line1" {...field('street')} />{feedback('street')}</label>
+            <label className="campo">Número<input name="number" required inputMode="numeric" placeholder="123 ou S/N" maxLength={7} {...field('number')} />{feedback('number')}</label>
             <label className="campo">Complemento (opcional)<input placeholder="Apto, bloco" value={form.complement} onChange={set('complement')} /></label>
-            <label className="campo">Bairro<input required value={form.district} onChange={set('district')} /></label>
-            <label className="campo">Cidade<input required autoComplete="address-level2" value={form.city} onChange={set('city')} /></label>
+            <label className="campo">Bairro<input name="district" required {...field('district')} />{feedback('district')}</label>
+            <label className="campo">Cidade<input name="city" required autoComplete="address-level2" {...field('city')} />{feedback('city')}</label>
             <label className="campo">UF
-              <select required value={form.uf} onChange={set('uf')}>
+              <select name="uf" required {...field('uf')}>
                 <option value="">Selecione</option>
                 {UFS.map((uf) => <option key={uf}>{uf}</option>)}
-              </select>
+              </select>{feedback('uf')}
             </label>
           </div>
           <p className="muted">O CEP é o mesmo do passo 2.</p>
