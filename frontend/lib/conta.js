@@ -7,4 +7,5 @@ export const cadastrar = (name, email, password) => shopApi('/conta/cadastro', {
 export const sair = () => shopApi('/conta/logout', {}).catch(() => null);
 
 // Só caminhos internos (evita mandar o visitante para outro site depois do login).
-export const destinoSeguro = (v, padrao) => (v && v.startsWith('/') && !v.startsWith('//') ? v : padrao);
+// "//site" e "/\\site" o navegador trata como outro domínio.
+export const destinoSeguro = (v, padrao) => (/^\/(?![/\\])[^\\]*$/.test(v ?? '') ? v : padrao);

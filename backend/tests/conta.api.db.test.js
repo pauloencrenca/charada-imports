@@ -67,7 +67,11 @@ test('cliente cria conta, fica logado, sai e entra de novo', async () => {
 test('admin entra pela tela da loja, abre o painel e continua vendo a loja', async () => {
   await db.query('INSERT INTO admin_users (email, password_hash) VALUES (?, ?)', [ADMIN, await hashPassword(SENHA)]);
   const cad = await request(app).post('/api/conta/cadastro').send({ name: 'Admin', email: ADMIN, password: SENHA });
-  assert.equal(cad.status, 409); // e-mail de admin não vira conta de cliente
+  // e-mail de admin não vira conta de cliente, mas responde como um e-mail livre (não revela o admin)
+  assert.equal(cad.status, 201);
+  assert.equal(cookieOf(cad), '');
+  const [[conta]] = await db.query('SELECT COUNT(*) AS n FROM customer_accounts WHERE email = ?', [ADMIN]);
+  assert.equal(conta.n, 0);
 
   const login = await request(app).post('/api/conta/login').send({ email: ADMIN, password: SENHA });
   assert.equal(login.status, 200);

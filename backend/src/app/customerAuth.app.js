@@ -25,8 +25,10 @@ async function startSession(account) {
 }
 
 export async function register({ name, email, password }) {
-  // E-mail de admin não vira conta de cliente: o login desse e-mail sempre vai para o painel.
-  if (await adminRepo.findAdminByEmail(email)) throw AppError.conflict('Este e-mail já tem cadastro. Use Entrar.');
+  // E-mail de admin não vira conta de cliente, mas a resposta imita um cadastro feito (sem sessão),
+  // para o cadastro não revelar qual e-mail é do painel.
+  // shortcut: e-mail de cliente já cadastrado ainda responde 409; trocar por confirmação por e-mail quando a loja enviar e-mails.
+  if (await adminRepo.findAdminByEmail(email)) return { token: null, cliente: { id: 0, name, email } };
   try {
     const id = await repo.insertAccount({ name, email, passwordHash: await hashPassword(password) });
     return await startSession({ id, name, email });

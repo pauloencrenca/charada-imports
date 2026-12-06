@@ -14,7 +14,7 @@ const authLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 20, standardHeader
 
 router.post('/cadastro', authLimiter, validate({ body: registerSchema }), async (req, res) => {
   const { token, cliente } = await conta.register(req.validated.body);
-  conta.setCustomerCookie(res, token);
+  if (token) conta.setCustomerCookie(res, token);
   res.status(201).json({ tipo: 'cliente', cliente });
 });
 
