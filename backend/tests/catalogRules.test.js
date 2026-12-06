@@ -38,13 +38,17 @@ test('imageOrFallback sem imagem usa a foto ilustrativa do modelo', () => {
 });
 
 test('modelPhoto escolhe a foto pelo modelo e pela cor', () => {
-  assert.equal(modelPhoto('Nike Air Max Plus TN — Preto/Dourado'), '/modelos/tn-preto.jpg');
-  assert.equal(modelPhoto('Nike Air Max Plus TN — Branco/Azul'), '/modelos/tn-azul.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus (TN) Black'), '/modelos/tn-preto.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus (TN) Azul/Preto'), '/modelos/tn-azul.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus (TN) Preto/Dourado'), null); // foto toda preta não mostra o dourado
+  assert.equal(modelPhoto('Nike Air Max Plus (TN) Branco/Azul'), null); // foto azul não mostra o branco
+  assert.equal(modelPhoto('Nike Air Max Plus 3 (TN3) Preto/Vermelho'), '/modelos/tn3.jpg');
+  assert.equal(modelPhoto('Nike Shox NZ Preto/Azul'), '/modelos/shox.jpg');
   assert.equal(modelPhoto('Nike Air Max Plus TN — Preto/Azul e Vermelho'), '/modelos/tn-colorido.jpg');
   assert.equal(modelPhoto('Nike Air Max Plus III (TN3) — Black Red'), '/modelos/tn3.jpg');
   assert.equal(modelPhoto('Nike TN3 Hyper Blue'), '/modelos/tn3.jpg');
-  assert.equal(modelPhoto('Nike Zoom Vomero Premium — Laranja'), '/modelos/vomero-laranja.jpg');
-  assert.equal(modelPhoto('Nike Zoom Vomero Premium — Branco/Verde-limão'), '/modelos/vomero-branco.jpg');
+  assert.equal(modelPhoto('Nike Zoom Vomero Premium Vermelho/Laranja'), '/modelos/vomero-laranja.jpg');
+  assert.equal(modelPhoto('Nike Zoom Vomero Premium Branco'), '/modelos/vomero-branco.jpg');
   assert.equal(modelPhoto('Nike Air Max Plus Drift'), null);
   assert.equal(modelPhoto('Produto'), null);
 });
