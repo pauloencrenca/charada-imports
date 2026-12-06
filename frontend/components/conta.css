@@ -1,0 +1,12 @@
+/* Botão da conta no topo e telas /entrar e /conta. Separado do globals.css de propósito. */
+.conta-topo { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--borda-forte); border-radius: 999px; text-decoration: none; font-size: 14px; white-space: nowrap; color: var(--tinta); }
+.conta-topo:hover { border-color: var(--tinta); }
+.conta-pagina { max-width: 440px; margin: 40px auto 80px; }
+.conta-abas { display: flex; gap: 8px; margin-bottom: 20px; }
+.conta-abas button { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--borda-forte); background: transparent; color: var(--tinta); font-weight: 600; cursor: pointer; }
+.conta-abas button[aria-pressed='true'] { background: var(--tinta); color: var(--branco); border-color: var(--tinta); }
+.conta-form { display: flex; flex-direction: column; gap: 14px; }
+.conta-acoes { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+.conta-acoes .botao-link { background: none; border: 0; color: var(--suave); text-decoration: underline; cursor: pointer; padding: 8px; }
+@media (max-width: 640px) { .conta-topo .conta-texto { display: none; } .conta-topo { padding: 0 12px; } }
+.conta-dica { font-weight: 400; font-size: 13px; }

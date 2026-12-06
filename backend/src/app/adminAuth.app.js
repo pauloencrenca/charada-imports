@@ -16,7 +16,7 @@ export const LOCK_MINUTES = 15;
 // Hash fixo para gastar o mesmo tempo quando o e-mail não existe (não revela quais e-mails são válidos).
 const DUMMY_HASH = `scrypt$${'0'.repeat(32)}$${'0'.repeat(128)}`;
 
-const hashToken = (token) => createHash('sha256').update(token).digest('hex');
+export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
 const unauthorized = () => new AppError(401, 'Faça login para continuar', { code: 'unauthorized' });
 const badLogin = () => new AppError(401, 'E-mail ou senha incorretos', { code: 'invalid_credentials' });
@@ -51,10 +51,10 @@ export async function logout(token) {
   if (token) await repo.deleteSession(hashToken(token));
 }
 
-export function readSessionToken(req) {
+export function readSessionToken(req, cookieName = SESSION_COOKIE) {
   for (const part of String(req.headers.cookie ?? '').split(';')) {
     const [name, ...rest] = part.trim().split('=');
-    if (name === SESSION_COOKIE) return rest.join('=') || null;
+    if (name === cookieName) return rest.join('=') || null;
   }
   return null;
 }
@@ -73,14 +73,17 @@ export function clearSessionCookie(res) {
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'strict', secure: env.APP_ENV === 'production', path: '/' });
 }
 
+// Admin da sessão atual, ou null (para a loja saber se mostra o link do painel).
+export async function currentAdmin(req) {
+  const token = readSessionToken(req);
+  const row = token ? await repo.findActiveSession(hashToken(token)) : null;
+  return row ? { id: row.id, email: row.email } : null;
+}
+
 // Middleware: só passa com sessão válida de admin ativo. Coloca o admin em req.admin.
 export async function requireAdmin(req, res, next) {
-  const token = readSessionToken(req);
-  if (!token) return next(unauthorized());
-  const row = await repo.findActiveSession(hashToken(token));
-  if (!row) return next(unauthorized());
-  req.admin = { id: row.id, email: row.email };
-  next();
+  req.admin = await currentAdmin(req);
+  next(req.admin ? undefined : unauthorized());
 }
 
 // Escrita no painel só com corpo JSON (bloqueia formulários de outros sites: CSRF).

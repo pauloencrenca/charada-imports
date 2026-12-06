@@ -11,6 +11,7 @@ import healthRoutes from './controller/health.controller.js';
 import catalogRoutes from './controller/catalog.controller.js';
 import checkoutRoutes from './controller/checkout.controller.js';
 import adminRoutes from './controller/admin.controller.js';
+import contaRoutes from './controller/conta.controller.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 export function createApp() {
@@ -42,6 +43,7 @@ export function createApp() {
   // Rotas dos módulos entram aqui nas próximas etapas.
   app.use('/api/catalog', catalogRoutes); // catálogo público (somente leitura)
   app.use('/api', checkoutRoutes); // carrinho, frete, checkout, pedido e aviso de pagamento
+  app.use('/api/conta', contaRoutes); // cadastro e login de clientes (e do admin pela mesma tela)
   app.use('/api/admin', adminRoutes); // painel de gestão (exige login)
 
   app.use((req, res) => res.status(404).json({ error: 'Rota não encontrada' }));

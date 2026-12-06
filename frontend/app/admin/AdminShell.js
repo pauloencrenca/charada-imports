@@ -28,7 +28,7 @@ export default function AdminShell({ children }) {
 
   async function sair() {
     await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
-    window.location.href = '/admin/login';
+    window.location.href = '/entrar';
   }
 
   return (
