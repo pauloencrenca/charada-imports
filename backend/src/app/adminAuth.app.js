@@ -2,11 +2,12 @@
 // Proteções: bloqueio do IP após MAX_FAILED tentativas erradas na mesma conta, cookie SameSite=Strict e, em escrita,
 // exigência de JSON (um formulário de outro site não consegue enviar JSON sem passar pelo CORS).
 import { randomBytes, createHash } from 'node:crypto';
-import { db } from '../../config/db.js';
-import { env } from '../../config/env.js';
-import { AppError } from '../../utils/AppError.js';
-import { verifyPassword } from '../../utils/password.js';
-import { recordAudit } from './audit.js';
+import { env } from '../config/env.js';
+import { AppError } from '../utils/AppError.js';
+import { verifyPassword } from '../utils/password.js';
+import { db } from '../config/db.js';
+import { recordAudit } from './audit.app.js';
+import * as repo from '../domain/repository/adminAuth.repository.js';
 
 export const SESSION_COOKIE = 'charada_admin';
 export const SESSION_HOURS = 8;
@@ -21,49 +22,33 @@ const unauthorized = () => new AppError(401, 'Faça login para continuar', { cod
 const badLogin = () => new AppError(401, 'E-mail ou senha incorretos', { code: 'invalid_credentials' });
 
 export async function login({ email, password }, ip) {
-  const [[admin]] = await db.query('SELECT id, email, password_hash, active FROM admin_users WHERE email = ?', [email]);
+  const admin = await repo.findAdminByEmail(email);
   const ok = await verifyPassword(password, admin?.password_hash ?? DUMMY_HASH);
   if (!admin || !admin.active) throw badLogin();
   // O bloqueio vale para a dupla conta + IP: outro IP (o dono em outra rede) continua entrando.
   const ipKey = String(ip ?? '');
-  const [[attempt]] = await db.query(
-    'SELECT locked_until > UTC_TIMESTAMP() AS locked FROM admin_login_attempts WHERE admin_user_id = ? AND ip = ?',
-    [admin.id, ipKey]
-  );
-  if (attempt?.locked) {
+  if (await repo.isLocked(admin.id, ipKey)) {
     throw new AppError(423, `Acesso bloqueado por excesso de tentativas. Tente de novo em até ${LOCK_MINUTES} minutos.`, { code: 'locked' });
   }
   if (!ok) {
-    // Contagem atômica no banco: tentativas simultâneas não sobrescrevem umas às outras.
-    await db.query(
-      'INSERT INTO admin_login_attempts (admin_user_id, ip, failed) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE failed = failed + 1',
-      [admin.id, ipKey]
-    );
+    await repo.countFailedAttempt(admin.id, ipKey);
     // Ao bloquear, o contador zera: depois do bloqueio o IP tem de novo MAX_FAILED tentativas.
-    const [locked] = await db.query(
-      'UPDATE admin_login_attempts SET failed = 0, locked_until = UTC_TIMESTAMP() + INTERVAL ? MINUTE WHERE admin_user_id = ? AND ip = ? AND failed >= ?',
-      [LOCK_MINUTES, admin.id, ipKey, MAX_FAILED]
-    );
-    const lock = locked.affectedRows > 0;
+    const lock = await repo.lockIfTooMany(admin.id, ipKey, MAX_FAILED, LOCK_MINUTES);
     await recordAudit(db, { adminId: admin.id, ip }, lock ? 'admin.locked' : 'admin.login_failed', 'admin_user', admin.id);
     throw badLogin();
   }
 
   const token = randomBytes(32).toString('base64url');
-  await db.query(
-    'INSERT INTO admin_sessions (token_hash, admin_user_id, expires_at, ip) VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL ? HOUR, ?)',
-    [hashToken(token), admin.id, SESSION_HOURS, ip]
-  );
-  await db.query('UPDATE admin_users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [admin.id]);
-  await db.query('DELETE FROM admin_login_attempts WHERE admin_user_id = ? AND ip = ?', [admin.id, ipKey]);
-  // Limpeza oportunista de sessões vencidas (evita a tabela crescer para sempre).
-  await db.query('DELETE FROM admin_sessions WHERE expires_at < UTC_TIMESTAMP() LIMIT 100');
+  await repo.insertSession(hashToken(token), admin.id, SESSION_HOURS, ip);
+  await repo.touchLastLogin(admin.id);
+  await repo.clearAttempts(admin.id, ipKey);
+  await repo.deleteExpiredSessions(); // limpeza oportunista (evita a tabela crescer para sempre)
   await recordAudit(db, { adminId: admin.id, ip }, 'admin.login', 'admin_user', admin.id);
   return { token, admin: { id: admin.id, email: admin.email } };
 }
 
 export async function logout(token) {
-  if (token) await db.query('DELETE FROM admin_sessions WHERE token_hash = ?', [hashToken(token)]);
+  if (token) await repo.deleteSession(hashToken(token));
 }
 
 export function readSessionToken(req) {
@@ -92,11 +77,7 @@ export function clearSessionCookie(res) {
 export async function requireAdmin(req, res, next) {
   const token = readSessionToken(req);
   if (!token) return next(unauthorized());
-  const [[row]] = await db.query(
-    `SELECT a.id, a.email FROM admin_sessions s JOIN admin_users a ON a.id = s.admin_user_id
-     WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP() AND a.active = 1`,
-    [hashToken(token)]
-  );
+  const row = await repo.findActiveSession(hashToken(token));
   if (!row) return next(unauthorized());
   req.admin = { id: row.id, email: row.email };
   next();

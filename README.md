@@ -219,3 +219,47 @@ Depois, com as chaves do Cloudinary no `.env.development`:
 - Cada foto entra na auditoria como no painel, em nome do admin informado em `--admin`.
 - **Pode rodar de novo**: fotos que já estão no produto são puladas. Pastas sem produto com aquele slug são ignoradas e listadas no final.
 - Em produção: `npm run photos:import:prod -- --dir=... --admin=...`.
+
+---
+
+# Estrutura do projeto (padrão de camadas)
+
+## Backend (`backend/src`)
+Uma requisição sempre percorre: **controller → app → domain → repository (banco) / externalProxy (APIs de fora)**.
+
+| Pasta | O que tem | Exemplo |
+|---|---|---|
+| `controller/` | Rotas HTTP (GET, POST...). Valida a entrada com os schemas e chama a camada app. Nada de SQL aqui. | `checkout.controller.js` |
+| `controller/schemas/` | Validação da entrada (zod): CEP, CPF/CNPJ, celular, número... | `checkout.schemas.js` |
+| `app/` | Regras de negócio (casos de uso): fechar pedido, reservar estoque, aplicar pagamento. | `checkout.app.js` |
+| `domain/` | Regras puras, sem banco nem internet: `validacaoCpfCnpj`, CEP, código do pedido. | `documento.domain.js` |
+| `domain/repository/` | **Todo o SQL** (SELECT, INSERT, UPDATE, DELETE). Um arquivo por assunto. | `checkout.repository.js` |
+| `domain/externalProxy/` | Chamadas a serviços de fora: Mercado Pago, Melhor Envio, Cloudinary, ViaCEP. | `viaCep.proxy.js` |
+| `config/`, `middlewares/`, `utils/` | Banco, variáveis de ambiente, erros e utilitários gerais. | |
+
+Novo recurso? Crie um arquivo em cada camada que ele usar, seguindo os nomes acima.
+
+## Banco de dados (`database/`)
+| Pasta | Tipo | Como roda |
+|---|---|---|
+| `ddl/` | **DDL**: `CREATE`, `ALTER`, `DROP TABLE`. Numeradas (`007_...sql`) e nunca editadas depois de aplicadas. | `npm run migrate` (automático, uma vez cada) |
+| `dml/` | **DML** de manutenção: `INSERT`/`UPDATE`/`DELETE` que rodam uma vez quando precisar (configurações, limpeza, remover demo). | à mão: `mysql -u charada -p charada_dev < database/dml/001_configuracoes_loja.sql` |
+| `procedures/` | **Objetos**: functions e procedures (`fn_validacao_cpf_cnpj`, `sp_pedido_consultar`, `sp_store_setting_salvar`, `sp_admin_sessoes_limpar`). | `npm run db:procedures` (dentro de `backend`) |
+
+O MySQL 8 só deixa um usuário comum criar FUNCTION se você liberar uma vez, como root:
+
+    mysql -u root -p -e "SET GLOBAL log_bin_trust_function_creators = 1;"
+
+Exemplos: `SELECT fn_validacao_cpf_cnpj('12.ABC.345/01DE-35');` → `CNPJ` · `CALL sp_pedido_consultar('CH-7K2Q9MXA');`
+
+## Validações da compra (site e API com a mesma regra)
+- **CEP de entrega**: 8 números; a loja confere no ViaCEP se o CEP existe (`GET /api/cep/:cep`) e preenche rua, bairro, cidade e UF.
+- **CPF ou CNPJ** (`validacaoCpfCnpj`): até 11 caracteres é CPF e **só aceita números**; 14 caracteres é CNPJ, que pode ter **letras e números** (CNPJ alfanumérico da Receita). Dígitos verificadores conferidos.
+- **Celular (opcional)**: se preenchido, só números, com DDD (10 ou 11 dígitos).
+- **Número do endereço**: só números (aceita uma letra no fim, ex. `12A`, ou `S/N`).
+- Migração `006_cpf_cnpj.sql`: a coluna do documento do cliente passa a caber CNPJ (14).
+
+## Frontend: Bootstrap
+O Bootstrap 5 é carregado **numa camada CSS** (`@import ... layer(bootstrap)` no topo de `app/globals.css`): qualquer regra da loja
+vence a dele, então o visual continua o mesmo. Use as classes do Bootstrap para o que faltar (`is-invalid`, `invalid-feedback`,
+`form-text`, `spinner-border`, utilitários...). O formulário de compra já usa os estados de validação dele.

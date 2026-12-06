@@ -5,7 +5,7 @@ import request from 'supertest';
 import { db } from '../src/config/db.js';
 import { createApp } from '../src/app.js';
 import { escapeLike } from '../src/utils/sql.js';
-import { listProducts, listBanners, listBrands } from '../src/modules/catalog/catalog.service.js';
+import { listProducts, listBanners, listBrands } from '../src/app/catalog.app.js';
 
 // Confere o banco do pool ANTES de qualquer escrita. Se falhar, o arquivo não executa nenhum teste.
 await assertPoolIsTestDatabase(db);

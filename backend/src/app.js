@@ -7,10 +7,10 @@ import rateLimit from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import healthRoutes from './modules/health/health.routes.js';
-import catalogRoutes from './modules/catalog/catalog.routes.js';
-import checkoutRoutes from './modules/checkout/checkout.routes.js';
-import adminRoutes from './modules/admin/admin.routes.js';
+import healthRoutes from './controller/health.controller.js';
+import catalogRoutes from './controller/catalog.controller.js';
+import checkoutRoutes from './controller/checkout.controller.js';
+import adminRoutes from './controller/admin.controller.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 export function createApp() {

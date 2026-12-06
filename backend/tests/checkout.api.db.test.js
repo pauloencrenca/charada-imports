@@ -7,7 +7,8 @@ import { db } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
 import { createApp } from '../src/app.js';
 import { escapeLike } from '../src/utils/sql.js';
-import { providers, expireOrders } from '../src/modules/checkout/checkout.service.js';
+import { providers, expireOrders } from '../src/app/checkout.app.js';
+import { cepProvider } from '../src/app/cep.app.js';
 
 await assertPoolIsTestDatabase(db);
 
@@ -87,7 +88,7 @@ before(async () => {
     price_cents: 10000, status: 'draft',
   });
   created.products.push(p, draft);
-  const sizes = { pix: 38, race: 39, idem: 40, card: 41, rejected: 42, expire: 43, mismatch: 44, multi: 45, multi2: 46 };
+  const sizes = { pix: 38, race: 39, idem: 40, card: 41, rejected: 42, expire: 43, mismatch: 44, multi: 45, multi2: 46, cnpj: 47 };
   for (const [name, size] of Object.entries(sizes)) {
     created.variants[name] = await insert('product_variants', { product_id: p, size, stock_qty: name === 'multi' ? 3 : 1 });
   }
@@ -252,4 +253,45 @@ test('falha ao criar o pagamento devolve a reserva', async () => {
     providers.createPixPayment = original;
   }
   assert.deepEqual(await variant('multi2'), { stock_qty: 1, reserved_qty: 0 });
+});
+
+test('checkout recusa CPF/CNPJ, celular, CEP e número inválidos sem reservar nada', async () => {
+  const before = await variant('multi');
+  const cases = [
+    ['cpf', (b) => { b.customer.cpf = '529.982.247-24'; }],
+    ['cpf com letra', (b) => { b.customer.cpf = '5299822472A'; }],
+    ['cnpj errado', (b) => { b.customer.cpf = '12.ABC.345/01DE-36'; }],
+    ['celular com letra', (b) => { b.customer.phone = '11 9abc-4321'; }],
+    ['celular curto', (b) => { b.customer.phone = '98765-4321'; }],
+    ['cep com letra', (b) => { b.address.cep = '0131A-100'; }],
+    ['cep curto', (b) => { b.address.cep = '0131-100'; }],
+    ['número com texto', (b) => { b.address.number = 'mil'; }],
+  ];
+  for (const [label, change] of cases) {
+    const b = body([item('multi')]);
+    change(b);
+    const res = await checkout(b);
+    assert.equal(res.status, 400, label);
+  }
+  assert.deepEqual(await variant('multi'), before);
+});
+
+test('checkout aceita CNPJ alfanumérico e celular vazio', async () => {
+  const b = body([item('cnpj')]);
+  b.customer.cpf = '12.abc.345/01de-35';
+  b.customer.phone = '';
+  const res = await checkout(b);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const [[c]] = await db.query('SELECT cpf FROM customers WHERE email = ?', [EMAIL]);
+  assert.equal(c.cpf, '12ABC34501DE35');
+});
+
+test('consulta de CEP: existe, não existe e formato inválido', async () => {
+  cepProvider.fetchCep = async (cep) => (cep === '01310100'
+    ? { logradouro: 'Avenida Paulista', bairro: 'Bela Vista', localidade: 'São Paulo', uf: 'SP' } : null);
+  const ok = await request(app).get('/api/cep/01310-100');
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.body, { cep: '01310100', street: 'Avenida Paulista', district: 'Bela Vista', city: 'São Paulo', uf: 'SP' });
+  assert.equal((await request(app).get('/api/cep/99999998')).status, 404);
+  assert.equal((await request(app).get('/api/cep/abc')).status, 400);
 });

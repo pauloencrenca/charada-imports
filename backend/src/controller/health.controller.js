@@ -1,8 +1,8 @@
 // Rotas de "saúde": usadas por você, pela hospedagem e por monitores para saber se o sistema está de pé.
 import { Router } from 'express';
-import { db } from '../../config/db.js';
-import { logger } from '../../config/logger.js';
-import { loadMigrationFiles, diffMigrations } from '../../config/migrations.js';
+import { db } from '../config/db.js';
+import { logger } from '../config/logger.js';
+import { loadMigrationFiles, diffMigrations } from '../config/migrations.js';
 
 const router = Router();
 
@@ -14,7 +14,7 @@ router.get('/', (req, res) => res.json({ status: 'ok' }));
 router.get('/ready', async (req, res) => {
   try {
     const required = await loadMigrationFiles();
-    if (required.length === 0) throw new Error('Nenhuma migração encontrada (pasta database/migrations ausente?)');
+    if (required.length === 0) throw new Error('Nenhuma migração encontrada (pasta database/ddl ausente?)');
 
     let applied = [];
     try {

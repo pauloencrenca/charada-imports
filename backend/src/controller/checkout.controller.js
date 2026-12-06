@@ -1,18 +1,24 @@
-// Rotas PÚBLICAS de carrinho, frete, checkout, pedido e aviso de pagamento (montadas em /api).
+// Rotas PÚBLICAS de carrinho, frete, CEP, checkout, pedido e aviso de pagamento (montadas em /api).
+// Controller só cuida do HTTP: valida a entrada (schemas) e chama a camada app.
 import { Router } from 'express';
-import { env } from '../../config/env.js';
-import { db } from '../../config/db.js';
-import { logger } from '../../config/logger.js';
-import { validate } from '../../middlewares/validate.js';
-import { AppError } from '../../utils/AppError.js';
-import { cartQuoteSchema, shippingQuoteSchema, checkoutSchema, orderCodeParamsSchema } from './checkout.schemas.js';
-import { quoteCart, quoteShippingForCart, checkout, getOrderByCode, applyPayment, maxInstallments, providers } from './checkout.service.js';
-import { verifyWebhookSignature } from './mercadoPago.js';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
+import { validate } from '../middlewares/validate.js';
+import { AppError } from '../utils/AppError.js';
+import { cartQuoteSchema, shippingQuoteSchema, checkoutSchema, orderCodeParamsSchema, cepParamsSchema } from './schemas/checkout.schemas.js';
+import { quoteCart, quoteShippingForCart, checkout, getOrderByCode, maxInstallments, handlePaymentNotice } from '../app/checkout.app.js';
+import { findAddressByCep } from '../app/cep.app.js';
+import { verifyWebhookSignature } from '../domain/externalProxy/mercadoPago.proxy.js';
 
 const router = Router();
 
 router.get('/checkout/config', async (req, res) => {
   res.json({ mercadoPagoPublicKey: env.MP_PUBLIC_KEY || null, maxInstallments: await maxInstallments() });
+});
+
+// Confere se o CEP existe e devolve o endereço (rua, bairro, cidade, UF) para preencher o formulário.
+router.get('/cep/:cep', validate({ params: cepParamsSchema }), async (req, res) => {
+  res.json(await findAddressByCep(req.validated.params.cep));
 });
 
 router.post('/cart/quote', validate({ body: cartQuoteSchema }), async (req, res) => {
@@ -45,11 +51,7 @@ router.post('/payments/webhook/mercadopago', async (req, res) => {
   if (type !== 'payment') return res.sendStatus(200);
 
   const eventId = String(req.body?.id ?? req.get('x-request-id') ?? `${dataId}:${Date.now()}`).slice(0, 80);
-  await db.query('INSERT IGNORE INTO payment_events (provider, provider_event_id, payload) VALUES (?, ?, ?)',
-    ['mercadopago', eventId, JSON.stringify(req.body ?? {})]);
-  const payment = await providers.getPayment(String(dataId));
-  await applyPayment(payment);
-  await db.query('UPDATE payment_events SET processed_at = UTC_TIMESTAMP() WHERE provider = ? AND provider_event_id = ?', ['mercadopago', eventId]);
+  const payment = await handlePaymentNotice({ eventId, paymentId: String(dataId), payload: req.body ?? {} });
   logger.info({ paymentId: payment.providerPaymentId, status: payment.status }, 'aviso de pagamento processado');
   res.sendStatus(200);
 });

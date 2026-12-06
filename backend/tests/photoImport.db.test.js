@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { db } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
 import { escapeLike } from '../src/utils/sql.js';
-import { importPhotoFolders } from '../src/modules/admin/photoImport.js';
+import { importPhotoFolders } from '../src/app/photoImport.app.js';
 
 await assertPoolIsTestDatabase(db);
 

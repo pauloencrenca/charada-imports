@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuerySchema, productWriteSchema, variantWriteSchema, imageWriteSchema, slugParamsSchema } from '../src/modules/catalog/catalog.schemas.js';
+import { listQuerySchema, productWriteSchema, variantWriteSchema, imageWriteSchema, slugParamsSchema } from '../src/controller/schemas/catalog.schemas.js';
 
 const parseList = (q) => listQuerySchema.safeParse(q);
 

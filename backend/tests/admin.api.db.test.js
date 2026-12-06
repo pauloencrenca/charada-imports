@@ -7,7 +7,7 @@ import { env } from '../src/config/env.js';
 import { createApp } from '../src/app.js';
 import { escapeLike } from '../src/utils/sql.js';
 import { hashPassword } from '../src/utils/password.js';
-import { signParams } from '../src/modules/admin/cloudinary.js';
+import { signParams } from '../src/domain/externalProxy/cloudinary.proxy.js';
 
 await assertPoolIsTestDatabase(db);
 

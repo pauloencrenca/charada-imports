@@ -3,8 +3,8 @@
 import { stat } from 'node:fs/promises';
 import { env } from '../src/config/env.js';
 import { db } from '../src/config/db.js';
-import { importPhotoFolders } from '../src/modules/admin/photoImport.js';
-import { isCloudinaryConfigured } from '../src/modules/admin/cloudinary.js';
+import { importPhotoFolders } from '../src/app/photoImport.app.js';
+import { isCloudinaryConfigured } from '../src/domain/externalProxy/cloudinary.proxy.js';
 
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const expected = arg('expect');
