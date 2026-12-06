@@ -39,3 +39,18 @@ export const auditQuerySchema = z.object({
   entityId: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
 });
+
+export const ORDER_STATUSES = ['pending_payment', 'paid', 'canceled', 'expired', 'shipped', 'delivered', 'refunded'];
+
+export const adminOrdersQuerySchema = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  q: z.string().trim().max(80).optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+});
+
+export const orderStatusUpdateSchema = z.object({
+  status: z.enum(['shipped', 'delivered', 'canceled']),
+  // Correios: 2 letras + 9 números + BR; outras transportadoras usam outros formatos, então só limita o tamanho.
+  trackingCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{6,40}$/, 'Código de rastreio inválido').optional(),
+  note: z.string().trim().max(200).optional(),
+});

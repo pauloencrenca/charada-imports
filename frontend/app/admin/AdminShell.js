@@ -8,6 +8,7 @@ import { api } from './lib';
 import './admin.css';
 
 const NAV = [
+  { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin', label: 'Produtos' },
   { href: '/admin/cadastros', label: 'Marcas e categorias' },
   { href: '/admin/auditoria', label: 'Auditoria' },

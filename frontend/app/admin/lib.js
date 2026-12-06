@@ -57,3 +57,8 @@ export function toLocalInput(value) {
 export const fromLocalInput = (value) => (value ? new Date(value).toISOString() : null);
 
 export const STATUS_LABEL = { draft: 'Rascunho', active: 'À venda', inactive: 'Inativo' };
+
+export const ORDER_STATUS_LABEL = {
+  pending_payment: 'Aguardando pagamento', paid: 'Pago · enviar', shipped: 'Enviado', delivered: 'Entregue',
+  canceled: 'Cancelado', expired: 'Expirado', refunded: 'Reembolsado',
+};

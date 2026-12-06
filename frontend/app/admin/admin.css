@@ -55,3 +55,8 @@ body:has(.adm) > .whats-flutuante { display: none; }
 body:has(.adm) > .pular, body:has(.adm) > .topo, body:has(.adm) > .rodape { display: none; }
 main.conteudo:has(> .adm) { max-width: none; padding: 0; min-height: 0; }
 .adm h1, .adm h2 { margin: 0; }
+.tag-paid { background: #fff1c2; color: #7a5300; }
+.tag-shipped, .tag-delivered { background: #dcf3e3; color: var(--cor-ok); }
+.tag-canceled, .tag-expired, .tag-refunded { background: #fde4e1; color: var(--cor-erro); }
+.adm-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-acoes > * { width: auto; }
