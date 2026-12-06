@@ -537,3 +537,12 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .estilo:hover .estilo-fotos img.ativa { opacity: 0.7; }
 .estilo:has(.estilo-fotos) .estilo-nome, .estilo:has(.estilo-fotos) .estilo-seta { text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); }
 @media (prefers-reduced-motion: reduce) { .estilo-fotos img { transition: none; transform: none; } }
+
+/* Política de privacidade: texto corrido, largura de leitura */
+.privacidade { max-width: 72ch; }
+.privacidade .secao-curta { margin-top: 40px; }
+.privacidade .titulo-secao { font-size: 1.4rem; margin-bottom: 12px; }
+.privacidade p, .privacidade li { color: #D4D4D4; line-height: 1.7; }
+.privacidade p { margin-bottom: 12px; }
+.privacidade ul { padding-left: 1.2rem; display: grid; gap: 8px; margin-bottom: 12px; list-style: disc; }
+.privacidade a { color: var(--oferta-texto); }
