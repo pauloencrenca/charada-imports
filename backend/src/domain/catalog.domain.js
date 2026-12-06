@@ -13,15 +13,16 @@ export function isValidShoeSize(size) {
 }
 
 // Foto ilustrativa do modelo (frontend/public/modelos) para produto ainda sem foto própria, escolhida pelo nome.
-// Drift e modelos sem foto livre ficam sem (null) e o front mostra o espaço neutro.
+// Drift, Utility, cores sem foto (TN branco ou dourado) e modelos sem foto livre ficam sem (null): o front mostra
+// o espaço neutro em vez de uma foto que não bate com o nome.
 export function modelPhoto(productName) {
   const n = String(productName ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const file =
     /vomero/.test(n) ? (/laranja|vermelh|orange|red/.test(n) ? 'vomero-laranja' : 'vomero-branco')
     : /shox/.test(n) ? 'shox'
-    : /drift/.test(n) ? null
+    : /drift|utility/.test(n) ? null
     : /plus\s*(iii|3)\b|\btn\s*3\b/.test(n) ? 'tn3'
-    : /air max plus|\btn\b/.test(n) ? (/azul|blue/.test(n) ? (/vermelh|red/.test(n) ? 'tn-colorido' : 'tn-azul') : 'tn-preto')
+    : /air max plus|\btn\b/.test(n) ? (/branc|white|dourad|gold/.test(n) ? null : /azul|blue/.test(n) ? (/vermelh|red/.test(n) ? 'tn-colorido' : 'tn-azul') : 'tn-preto')
     : null;
   return file ? `/modelos/${file}.jpg` : null;
 }
