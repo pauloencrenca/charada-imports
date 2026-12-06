@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getBanners, getBrands, getCategories, getProducts, safeHref } from '../lib/catalog';
+import { getBanners, getBrands, getCategories, getProducts, getMaxInstallments, safeHref } from '../lib/catalog';
+import TrustBar from '../components/TrustBar';
 import ProductGrid from '../components/ProductGrid';
 import BannerCarousel from '../components/BannerCarousel';
 import HowToBuy from '../components/HowToBuy';
@@ -14,12 +15,13 @@ export const metadata = { alternates: { canonical: '/' } };
 export default async function Home() {
   let offline = false;
   const safe = (promise, fallback) => promise.catch(() => { offline = true; return fallback; });
-  const [banners, brands, categories, featured, latest] = await Promise.all([
+  const [banners, brands, categories, featured, latest, installments] = await Promise.all([
     safe(getBanners(), []),
     safe(getBrands(), []),
     safe(getCategories(), []),
     safe(getProducts({ destaque: 1, limit: 8 }), null),
     safe(getProducts({ limit: 16 }), null),
+    getMaxInstallments(),
   ]);
   // Fotos de cada marca e de cada família para os blocos que se revezam (uma por tênis, sem repetir).
   const all = brands.length || categories.length ? await getProducts({ limit: 48 }).catch(() => null) : null;
@@ -41,6 +43,9 @@ export default async function Home() {
     ? (await Promise.all(picked.map((c) => getProducts({ categoria: c.slug, limit: 4 }).then((r) => ({ ...c, products: r?.items ?? [] }), () => ({ ...c, products: [] })))))
         .filter((f) => f.products.length > 0)
     : [];
+  // Ofertas: os que estão com preço promocional, maior desconto primeiro (sem filtro na API, sai das 48 já carregadas).
+  const deals = (all?.items ?? []).filter((p) => p.available && p.salePriceCents)
+    .sort((a, b) => a.salePriceCents / a.priceCents - b.salePriceCents / b.priceCents).slice(0, 8);
   const hasProducts = featured?.items.length > 0 || latest?.items.length > 0;
   // Só dados simples vão para o carrossel (componente de navegador).
   const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
@@ -62,6 +67,8 @@ export default async function Home() {
           <li>Atendimento no WhatsApp</li>
         </ul>
       </section>
+
+      <TrustBar installments={installments} />
 
       {slides.length > 0 && <BannerCarousel banners={slides} />}
 
@@ -112,6 +119,16 @@ export default async function Home() {
             <section className="secao revelar">
               <h2 className="titulo-secao">Destaques</h2>
               <ProductGrid products={featured.items} />
+            </section>
+          )}
+
+          {deals.length > 1 && (
+            <section className="secao revelar">
+              <div className="secao-titulo">
+                <h2 className="titulo-secao">Ofertas</h2>
+                <Link href="/produtos?ordem=menor-preco" className="link-forte link-seta">Menor preço <span aria-hidden="true">→</span></Link>
+              </div>
+              <ProductGrid products={deals} />
             </section>
           )}
 
