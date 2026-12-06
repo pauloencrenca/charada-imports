@@ -1,0 +1,7 @@
+{
+  "name": "charada-imports",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.mjs"
+  }
+}
