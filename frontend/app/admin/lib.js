@@ -18,7 +18,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.status === 401 && !path.startsWith('/auth/login')) {
-    window.location.href = `/admin/login?voltar=${encodeURIComponent(window.location.pathname)}`;
+    window.location.href = `/entrar?voltar=${encodeURIComponent(window.location.pathname)}`;
   }
   if (!res.ok) throw new ApiError(res.status, data);
   return data;
@@ -57,3 +57,8 @@ export function toLocalInput(value) {
 export const fromLocalInput = (value) => (value ? new Date(value).toISOString() : null);
 
 export const STATUS_LABEL = { draft: 'Rascunho', active: 'À venda', inactive: 'Inativo' };
+
+export const ORDER_STATUS_LABEL = {
+  pending_payment: 'Aguardando pagamento', paid: 'Pago · enviar', shipped: 'Enviado', delivered: 'Entregue',
+  canceled: 'Cancelado', expired: 'Expirado', refunded: 'Reembolsado',
+};

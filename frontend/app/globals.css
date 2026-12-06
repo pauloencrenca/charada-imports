@@ -593,3 +593,11 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .tabela-medidas th, .tabela-medidas td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--borda); }
 .tabela-medidas th { font-size: 13px; color: var(--suave); font-weight: 600; }
 .produto > * { min-width: 0; } /* o grid não pode alargar além da tela por causa do conteúdo */
+/* Política de privacidade: texto corrido, largura de leitura */
+.privacidade { max-width: 72ch; }
+.privacidade .secao-curta { margin-top: 40px; }
+.privacidade .titulo-secao { font-size: 1.4rem; margin-bottom: 12px; }
+.privacidade p, .privacidade li { color: #D4D4D4; line-height: 1.7; }
+.privacidade p { margin-bottom: 12px; }
+.privacidade ul { padding-left: 1.2rem; display: grid; gap: 8px; margin-bottom: 12px; list-style: disc; }
+.privacidade a { color: var(--oferta-texto); }

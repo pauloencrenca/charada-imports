@@ -4,6 +4,7 @@ import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 import CartButton from './CartButton';
 import FavoritesLink from './FavoritesLink';
+import ContaButton from './ContaButton';
 import MenuRolagem from './MenuRolagem';
 
 export default async function Header() {
@@ -40,6 +41,7 @@ export default async function Header() {
         </form>
         <InstagramLink className="instagram-topo" />
         <FavoritesLink />
+        <ContaButton />
         <CartButton />
       </div>
     </header>

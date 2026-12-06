@@ -8,9 +8,11 @@ import {
 import {
   loginSchema, idParamsSchema, adminListQuerySchema, productWriteSchema, variantWriteSchema, variantUpdateSchema,
   imageWriteSchema, imageUpdateSchema, lookupCreateSchema, lookupKindSchema, auditQuerySchema,
+  adminOrdersQuerySchema, orderStatusUpdateSchema,
 } from './schemas/admin.schemas.js';
 import * as admin from '../app/admin.app.js';
 import { listAudit } from '../app/audit.app.js';
+import * as orders from '../app/adminOrders.app.js';
 import { createUploadSignature } from '../domain/externalProxy/cloudinary.proxy.js';
 
 const router = Router();
@@ -75,6 +77,13 @@ router.patch('/images/:id', validate({ params: idParamsSchema, body: imageUpdate
   res.json(await admin.updateImage(req.validated.params.id, req.validated.body, ctx(req)));
 });
 router.delete('/images/:id', id, async (req, res) => res.json(await admin.deleteImage(req.validated.params.id, ctx(req))));
+
+// Pedidos
+router.get('/orders', validate({ query: adminOrdersQuerySchema }), async (req, res) => res.json(await orders.listAdminOrders(req.validated.query)));
+router.get('/orders/:id', id, async (req, res) => res.json(await orders.getAdminOrder(req.validated.params.id)));
+router.patch('/orders/:id/status', validate({ params: idParamsSchema, body: orderStatusUpdateSchema }), async (req, res) => {
+  res.json(await orders.updateOrderStatus(req.validated.params.id, req.validated.body, ctx(req)));
+});
 
 // Auditoria
 router.get('/audit-logs', validate({ query: auditQuerySchema }), async (req, res) => {

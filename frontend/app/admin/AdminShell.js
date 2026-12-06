@@ -8,6 +8,7 @@ import { api } from './lib';
 import './admin.css';
 
 const NAV = [
+  { href: '/admin/pedidos', label: 'Pedidos' },
   { href: '/admin', label: 'Produtos' },
   { href: '/admin/cadastros', label: 'Marcas e categorias' },
   { href: '/admin/auditoria', label: 'Auditoria' },
@@ -28,7 +29,7 @@ export default function AdminShell({ children }) {
 
   async function sair() {
     await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
-    window.location.href = '/admin/login';
+    window.location.href = '/entrar';
   }
 
   return (
