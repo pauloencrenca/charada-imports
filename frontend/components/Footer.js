@@ -43,7 +43,9 @@ export default async function Footer() {
           </ul>
         </div>
       </div>
-      <div className="conteudo rodape-base">© {new Date().getFullYear()} Charada Imports</div>
+      <div className="conteudo rodape-base">
+        © {new Date().getFullYear()} Charada Imports · <a href="/modelos/CREDITOS.txt">Créditos das fotos ilustrativas</a>
+      </div>
     </footer>
   );
 }

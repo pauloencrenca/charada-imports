@@ -1,0 +1,20 @@
+Fotos ilustrativas dos modelos (usadas enquanto o produto não tem foto própria cadastrada).
+Todas vêm do Wikimedia Commons, reduzidas para 640 px de largura, sem outras alterações.
+
+tn-preto.jpg        "Nike Air Max Tn Plus Triple Black 40.jpg", Shizxcxzczx, CC0
+                    https://commons.wikimedia.org/wiki/File:Nike_Air_Max_Tn_Plus_Triple_Black_40.jpg
+tn-azul.jpg         "Air Max Plus Hyper Blue.jpg", HI 622, CC BY-SA 4.0
+                    https://commons.wikimedia.org/wiki/File:Air_Max_Plus_Hyper_Blue.jpg
+tn-colorido.jpg     "Nike Air Max Plus (2018).jpg", HI 622, CC BY-SA 4.0
+                    https://commons.wikimedia.org/wiki/File:Nike_Air_Max_Plus_(2018).jpg
+tn3.jpg             "Nike Air Max Plus III.jpg", HI 622, CC BY-SA 4.0
+                    https://commons.wikimedia.org/wiki/File:Nike_Air_Max_Plus_III.jpg
+shox.jpg            "Nike Shox NZ.jpg", Nikeshoxandairmax, CC BY-SA 4.0
+                    https://commons.wikimedia.org/wiki/File:Nike_Shox_NZ.jpg
+vomero-branco.jpg   "Nike Zoom Vomero 5.jpg", LeDroider, CC0
+                    https://commons.wikimedia.org/wiki/File:Nike_Zoom_Vomero_5.jpg
+vomero-laranja.jpg  "Vomero 5.jpg", LeDroider, CC0
+                    https://commons.wikimedia.org/wiki/File:Vomero_5.jpg
+
+Licenças: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+          CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/

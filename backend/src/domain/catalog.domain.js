@@ -12,9 +12,23 @@ export function isValidShoeSize(size) {
   return typeof size === 'number' && Number.isFinite(size) && size >= MIN_SIZE && size <= MAX_SIZE && Number.isInteger(size * 2);
 }
 
-// Imagem substituta: sem foto cadastrada, a API devolve url null e o front usa o espaço neutro.
-// O texto alternativo nunca fica vazio.
+// Foto ilustrativa do modelo (frontend/public/modelos) para produto ainda sem foto própria, escolhida pelo nome.
+// Drift e modelos sem foto livre ficam sem (null) e o front mostra o espaço neutro.
+export function modelPhoto(productName) {
+  const n = String(productName ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const file =
+    /vomero/.test(n) ? (/laranja|vermelh|orange|red/.test(n) ? 'vomero-laranja' : 'vomero-branco')
+    : /shox/.test(n) ? 'shox'
+    : /drift/.test(n) ? null
+    : /plus\s*(iii|3)\b|\btn\s*3\b/.test(n) ? 'tn3'
+    : /air max plus|\btn\b/.test(n) ? (/azul|blue/.test(n) ? (/vermelh|red/.test(n) ? 'tn-colorido' : 'tn-azul') : 'tn-preto')
+    : null;
+  return file ? `/modelos/${file}.jpg` : null;
+}
+
+// Imagem substituta: sem foto cadastrada, a API devolve a foto ilustrativa do modelo (ou url null, e o front
+// usa o espaço neutro). isPlaceholder continua true nesse caso. O texto alternativo nunca fica vazio.
 export function imageOrFallback(image, productName) {
   if (image?.url) return { url: image.url, alt: image.alt_text || productName, isPlaceholder: false };
-  return { url: null, alt: productName, isPlaceholder: true };
+  return { url: modelPhoto(productName), alt: productName, isPlaceholder: true };
 }

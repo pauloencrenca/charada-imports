@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isAvailable, isValidShoeSize, imageOrFallback } from '../src/domain/catalog.domain.js';
+import { isAvailable, isValidShoeSize, imageOrFallback, modelPhoto } from '../src/domain/catalog.domain.js';
 
 test('disponível somente quando estoque - reservas > 0', () => {
   assert.equal(isAvailable(5, 2), true);
@@ -31,4 +31,20 @@ test('imageOrFallback sem imagem indica substituta e alt com o nome do produto',
 
 test('imageOrFallback com alt vazio usa o nome do produto', () => {
   assert.equal(imageOrFallback({ url: 'https://x/y.jpg', alt_text: '' }, 'Produto').alt, 'Produto');
+});
+
+test('imageOrFallback sem imagem usa a foto ilustrativa do modelo', () => {
+  assert.deepEqual(imageOrFallback(null, 'Nike Shox TL — Branco'), { url: '/modelos/shox.jpg', alt: 'Nike Shox TL — Branco', isPlaceholder: true });
+});
+
+test('modelPhoto escolhe a foto pelo modelo e pela cor', () => {
+  assert.equal(modelPhoto('Nike Air Max Plus TN — Preto/Dourado'), '/modelos/tn-preto.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus TN — Branco/Azul'), '/modelos/tn-azul.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus TN — Preto/Azul e Vermelho'), '/modelos/tn-colorido.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus III (TN3) — Black Red'), '/modelos/tn3.jpg');
+  assert.equal(modelPhoto('Nike TN3 Hyper Blue'), '/modelos/tn3.jpg');
+  assert.equal(modelPhoto('Nike Zoom Vomero Premium — Laranja'), '/modelos/vomero-laranja.jpg');
+  assert.equal(modelPhoto('Nike Zoom Vomero Premium — Branco/Verde-limão'), '/modelos/vomero-branco.jpg');
+  assert.equal(modelPhoto('Nike Air Max Plus Drift'), null);
+  assert.equal(modelPhoto('Produto'), null);
 });

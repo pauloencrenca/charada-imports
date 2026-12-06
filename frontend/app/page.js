@@ -5,6 +5,7 @@ import BannerCarousel from '../components/BannerCarousel';
 import HowToBuy from '../components/HowToBuy';
 import FamilyShowcase from '../components/FamilyShowcase';
 import WhatsAppNotice from '../components/WhatsAppNotice';
+import TileImages from '../components/TileImages';
 
 export const dynamic = 'force-dynamic'; // a API não está disponível no build; dados ficam em cache por 60 s
 
@@ -20,6 +21,16 @@ export default async function Home() {
     safe(getProducts({ destaque: 1, limit: 8 }), null),
     safe(getProducts({ limit: 16 }), null),
   ]);
+  // Fotos de cada marca e de cada família para os blocos que se revezam (uma por tênis, sem repetir).
+  const all = brands.length || categories.length ? await getProducts({ limit: 48 }).catch(() => null) : null;
+  const photos = {};
+  for (const p of all?.items ?? []) {
+    if (!p.image?.url) continue;
+    for (const key of [`m:${p.brand.slug}`, `c:${p.category.slug}`]) {
+      photos[key] ??= [];
+      if (!photos[key].includes(p.image.url) && photos[key].length < 8) photos[key].push(p.image.url);
+    }
+  }
   // "Acabou de chegar" não repete o que já está em "Destaques"; sem itens distintos, a seção some.
   const featuredSlugs = new Set(featured?.items.map((p) => p.slug));
   const newest = (latest?.items ?? []).filter((p) => !featuredSlugs.has(p.slug)).slice(0, 8);
@@ -70,6 +81,7 @@ export default async function Home() {
                 {brands.map((b, i) => (
                   <li key={b.slug}>
                     <Link href={`/marca/${b.slug}`} className={`estilo tom-${(i + 2) % 4}`}>
+                      <TileImages urls={photos[`m:${b.slug}`] ?? []} offset={i} />
                       <span className="estilo-nome">{b.name}</span>
                       <span className="estilo-seta">Ver modelos <span aria-hidden="true">→</span></span>
                     </Link>
@@ -86,6 +98,7 @@ export default async function Home() {
                 {categories.map((c, i) => (
                   <li key={c.slug}>
                     <Link href={`/categoria/${c.slug}`} className={`estilo tom-${i % 4}`}>
+                      <TileImages urls={photos[`c:${c.slug}`] ?? []} offset={i + 1} />
                       <span className="estilo-nome">{c.name}</span>
                       <span className="estilo-seta">Ver modelos <span aria-hidden="true">→</span></span>
                     </Link>
