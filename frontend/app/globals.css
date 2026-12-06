@@ -89,17 +89,23 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .menu a:hover { border-color: var(--tinta); }
 .menu-oferta { color: var(--oferta-texto); }
 .menu-marca { font-weight: 700; }
+/* Setas do menu: aparecem só quando há itens escondidos daquele lado */
+.menu { position: relative; }
+.menu-seta { position: absolute; top: 50%; translate: 0 -50%; z-index: 1; width: 32px; height: 32px; border-radius: 99px; border: 1px solid var(--borda-forte); background: var(--papel); color: var(--tinta); font-size: 22px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding-bottom: 3px; box-shadow: 0 0 16px 10px var(--papel); transition: border-color 0.18s; }
+.menu-seta:hover { border-color: var(--tinta); }
+.menu-seta-esq { left: 0; } .menu-seta-dir { right: 0; }
+@media (pointer: coarse) and (max-width: 999px) { .menu-seta { display: none; } } /* no celular arrasta com o dedo */
 .familias { margin-bottom: 20px; }
 .busca { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; background: var(--branco); border: 1px solid var(--borda); border-radius: 999px; padding: 0 16px; height: 46px; color: var(--suave); }
 .busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); }
 .busca:focus-within { border-color: var(--tinta); }
 @media (min-width: 1000px) {
-  /* uma linha só: o menu encolhe e, se faltar espaço, quebra em mais linhas (nenhum item fica escondido); a sacola nunca desce */
+  /* uma linha só: o menu encolhe e, se faltar espaço, rola de lado (setas ‹ › e roda do mouse); a sacola nunca desce */
   .topo-linha { flex-wrap: nowrap; column-gap: 20px; }
   .topo .topo-linha { max-width: 1680px; }
   .topo .logo { margin-right: clamp(8px, 2vw, 48px); flex-shrink: 0; }
   .menu { order: 0; width: auto; flex: 0 1 auto; min-width: 0; }
-  .menu ul { flex-wrap: wrap; overflow: visible; gap: 6px clamp(14px, 1.5vw, 26px); padding: 4px 2px; }
+  .menu ul { gap: clamp(14px, 1.5vw, 26px); padding: 4px 2px; scroll-behavior: smooth; }
   .menu a { border: 0; padding: 4px 0; font-weight: 500; font-size: 15px; }
   .busca { flex: 1 1 260px; min-width: 130px; max-width: 320px; margin-left: auto; }
 }

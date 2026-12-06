@@ -3,6 +3,7 @@ import { getBrands, getCategories } from '../lib/catalog';
 import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 import CartButton from './CartButton';
+import MenuRolagem from './MenuRolagem';
 
 export default async function Header() {
   // API fora do ar não derruba o site inteiro
@@ -20,8 +21,7 @@ export default async function Header() {
       </div>
       <div className="topo-linha conteudo">
         <Logo />
-        <nav aria-label="Categorias" className="menu">
-          <ul>
+        <MenuRolagem>
             <li><Link href="/produtos">Todos</Link></li>
             {brands.map((b) => (
               <li key={`marca-${b.slug}`}><Link href={`/marca/${b.slug}`} className="menu-marca">{b.name}</Link></li>
@@ -30,8 +30,7 @@ export default async function Header() {
               <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>
             ))}
             <li><Link href="/produtos?ordem=menor-preco" className="menu-oferta">Menor preço</Link></li>
-          </ul>
-        </nav>
+        </MenuRolagem>
         <form action="/busca" role="search" className="busca">
           <label htmlFor="q" className="sr-only">Buscar produtos</label>
           <svg viewBox="0 0 24 24" width="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
