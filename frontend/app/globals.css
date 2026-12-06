@@ -94,20 +94,14 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 .busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); }
 .busca:focus-within { border-color: var(--tinta); }
 @media (min-width: 1000px) {
-  /* uma linha só: o menu encolhe (e rola de lado se faltar espaço), a busca encolhe, a sacola nunca desce */
+  /* uma linha só: o menu encolhe e, se faltar espaço, quebra em mais linhas (nenhum item fica escondido); a sacola nunca desce */
   .topo-linha { flex-wrap: nowrap; column-gap: 20px; }
   .topo .topo-linha { max-width: 1680px; }
   .topo .logo { margin-right: clamp(8px, 2vw, 48px); flex-shrink: 0; }
-  .menu { order: 0; width: auto; flex: 0 0.15 auto; min-width: 0; }
-  /* se faltar espaço, o fim do menu some num degradê (e rola de lado) em vez de cortar seco */
-
-  .menu ul { gap: clamp(14px, 1.5vw, 26px); padding: 4px 2px; }
+  .menu { order: 0; width: auto; flex: 0 1 auto; min-width: 0; }
+  .menu ul { flex-wrap: wrap; overflow: visible; gap: 6px clamp(14px, 1.5vw, 26px); padding: 4px 2px; }
   .menu a { border: 0; padding: 4px 0; font-weight: 500; font-size: 15px; }
   .busca { flex: 1 1 260px; min-width: 130px; max-width: 320px; margin-left: auto; }
-}
-@media (min-width: 1000px) and (max-width: 1499px) {
-  .menu ul { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-  .menu ul:hover, .menu ul:focus-within { mask-image: none; }
 }
 
 /* Abertura da home */
