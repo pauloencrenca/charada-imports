@@ -8,7 +8,6 @@ import FamilyShowcase from '../components/FamilyShowcase';
 import WhatsAppNotice from '../components/WhatsAppNotice';
 import TileImages from '../components/TileImages';
 import JsonLd from '../components/JsonLd';
-import ProductImage from '../components/ProductImage';
 import Ticker from '../components/Ticker';
 import { SITE_URL, INSTAGRAM_URL } from '../lib/catalog';
 
@@ -63,10 +62,8 @@ export default async function Home() {
   // Ofertas: os que estão com preço promocional, maior desconto primeiro (sem filtro na API, sai das 48 já carregadas).
   const deals = (all?.items ?? []).filter((p) => p.available && p.salePriceCents)
     .sort((a, b) => a.salePriceCents / a.priceCents - b.salePriceCents / b.priceCents).slice(0, 8);
-  // Foto real tem preferência sobre a ilustrativa.
-  const heroPool = [...(featured?.items ?? []), ...(latest?.items ?? [])].filter((p) => p.image?.url);
-  const heroProduct = heroPool.find((p) => !p.image.isPlaceholder) ?? heroPool[0];
-  const hasProducts =featured?.items.length > 0 || latest?.items.length > 0;
+  const tnHref = tn.length ? `/categoria/${tn[0].slug}` : '/produtos';
+  const hasProducts = featured?.items.length > 0 || latest?.items.length > 0;
   // Só dados simples vão para o carrossel (componente de navegador).
   const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
 
@@ -76,7 +73,7 @@ export default async function Home() {
       <section className="abertura">
         <div className="abertura-texto-col">
           <p className="abertura-chamada"><span aria-hidden="true" />Charada Imports · Fonte dos Tênis</p>
-          <h1 className="abertura-titulo">Tênis que não <span>pedem licença.</span></h1>
+          <h1 className="abertura-titulo">Pise <span>diferente.</span></h1>
           <p className="abertura-texto">Escolha o modelo e o tamanho, pague com Pix ou cartão e receba em casa. Enviamos para todo o Brasil pelos Correios.</p>
           <div className="abertura-acoes">
             <Link href="/produtos" className="botao botao-sinal">Ver o catálogo <span aria-hidden="true">↗</span></Link>
@@ -88,12 +85,14 @@ export default async function Home() {
             <div><dt>Brasil</dt><dd>envio pelos Correios</dd></div>
           </dl>
         </div>
-        {heroProduct && (
-          <Link href={`/produto/${heroProduct.slug}`} className="abertura-foto">
-            <ProductImage image={heroProduct.image} eager width={900} />
-            <span className="abertura-legenda"><span>{heroProduct.name}</span><span className="abertura-legenda-cta">Ver modelo</span></span>
-          </Link>
-        )}
+        {/* Palco do TN: tênis recortado flutuando sobre um brilho lime (foto ilustrativa, ver /modelos/CREDITOS.txt) */}
+        <Link href={tnHref} className="palco" aria-label="Ver a linha Air Max Plus TN">
+          <span className="palco-sigla" aria-hidden="true">TN</span>
+          <span className="palco-brilho" aria-hidden="true" />
+          <img src="/modelos/tn-preto-recorte.png" alt="" width="586" height="288" className="palco-tenis" fetchPriority="high" />
+          <span className="palco-sombra" aria-hidden="true" />
+          <span className="palco-legenda"><span>Air Max Plus TN</span><span className="abertura-legenda-cta">Ver a linha ↗</span></span>
+        </Link>
       </section>
       {categories.length > 0 && <Ticker className="faixa-modelos" items={categories.map((c) => c.name)} />}
 
