@@ -3,13 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=26" },
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "node --env-file=.env.development --watch src/server.js",
     "start": "node src/server.js",
     "migrate": "node --env-file=.env.development scripts/migrate.js --expect=development",
     "migrate:test": "node --env-file=.env.test scripts/migrate.js --expect=test",
     "migrate:prod": "node scripts/migrate.js --expect=production",
+    "backup": "node --env-file=.env.development scripts/backup.js",
+    "backup:prod": "node scripts/backup.js",
+    "db:check": "node --env-file=.env.development scripts/db-check.js",
+    "db:check:prod": "node scripts/db-check.js",
     "db:procedures": "node --env-file=.env.development scripts/procedures.js --expect=development",
     "db:procedures:test": "node --env-file=.env.test scripts/procedures.js --expect=test",
     "admin:create": "node --env-file=.env.development scripts/create-admin.js --expect=development",

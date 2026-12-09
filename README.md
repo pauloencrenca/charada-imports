@@ -242,7 +242,7 @@ Novo recurso? Crie um arquivo em cada camada que ele usar, seguindo os nomes aci
 ## Banco de dados (`database/`)
 | Pasta | Tipo | Como roda |
 |---|---|---|
-| `ddl/` | **DDL**: `CREATE`, `ALTER`, `DROP TABLE`. Numeradas (`007_...sql`) e nunca editadas depois de aplicadas. | `npm run migrate` (automático, uma vez cada) |
+| `ddl/` | **DDL**: `CREATE`, `ALTER`. Numeradas (`007_...sql`) e nunca editadas depois de aplicadas. `DROP`/`TRUNCATE`/`DELETE`/`UPDATE`/`RENAME`/`REPLACE` são bloqueados (veja abaixo). | `npm run migrate` (automático, uma vez cada, com backup antes) |
 | `dml/` | **DML** de manutenção: `INSERT`/`UPDATE`/`DELETE` que rodam uma vez quando precisar (configurações, limpeza, remover demo). | à mão: `mysql -u charada -p charada_dev < database/dml/001_configuracoes_loja.sql` |
 | `procedures/` | **Objetos**: functions e procedures (`fn_validacao_cpf_cnpj`, `sp_pedido_consultar`, `sp_store_setting_salvar`, `sp_admin_sessoes_limpar`). | `npm run db:procedures` (dentro de `backend`) |
 
@@ -251,6 +251,30 @@ O MySQL 8 só deixa um usuário comum criar FUNCTION se você liberar uma vez, c
     mysql -u root -p -e "SET GLOBAL log_bin_trust_function_creators = 1;"
 
 Exemplos: `SELECT fn_validacao_cpf_cnpj('12.ABC.345/01DE-35');` → `CNPJ` · `CALL sp_pedido_consultar('CH-7K2Q9MXA');`
+
+## Backup, verificação e recuperação
+Comandos (dentro de `backend`; os `:prod` usam as variáveis de produção já carregadas):
+
+    npm run backup          # SÓ LEITURA: grava backups/<banco>-<data>-manual.sql com todos os dados
+    npm run db:check        # SÓ LEITURA: contagens + órfãos, duplicidades, preços e estoque (código 1 se houver problema)
+
+Proteções do `npm run migrate` (também roda sozinho no `npm run dev` da raiz):
+- confere no servidor (`SELECT DATABASE()`) que está no banco de `DB_NAME`;
+- recusa migração pendente com `DROP`, `TRUNCATE`, `DELETE`, `UPDATE`, `RENAME` ou `REPLACE` (comentários e `ON DELETE` não contam).
+  Para aplicar uma assim, confira o arquivo e autorize **só ele**: `npm run migrate -- --allow-destructive=008_exemplo.sql`;
+- fora dos testes, grava `backups/<banco>-<data>-antes-da-migracao.sql` antes de aplicar; se o backup falhar, nada é aplicado.
+
+O MySQL não desfaz `CREATE`/`ALTER` se um arquivo falhar no meio: o backup é o ponto de volta.
+A pasta `backups/` fica fora do Git (tem dados de clientes): copie os arquivos para outro lugar (pendrive, nuvem) de vez em quando.
+
+Recuperar (só com o banco atual guardado e decisão tomada; **nunca por cima do banco em uso**):
+1. `npm run backup` do banco atual, mesmo que esteja com problema.
+2. Crie um banco novo e vazio (ex.: `charada_restaurado`) e dê permissão ao usuário `charada` (seção 2).
+3. Aponte `DB_NAME` para ele e rode `npm run migrate` (cria as tabelas).
+4. `mysql -u charada -p charada_restaurado < ..ackups<arquivo>.sql` e depois `npm run db:check`.
+5. Conferiu? Só então troque o `DB_NAME` da aplicação para o banco restaurado.
+
+Os scripts de `database/dml/` alteram dados: rode `npm run backup` antes de cada um.
 
 ## Validações da compra (site e API com a mesma regra)
 - **CEP de entrega**: 8 números; a loja confere no ViaCEP se o CEP existe (`GET /api/cep/:cep`) e preenche rua, bairro, cidade e UF.

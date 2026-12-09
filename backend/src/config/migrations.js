@@ -19,6 +19,17 @@ export async function loadMigrationFiles(dir = MIGRATIONS_DIR) {
   return files;
 }
 
+// Comandos que apagam ou reescrevem dados. "ON DELETE/ON UPDATE" (regras de FK e de timestamp) não contam.
+// Comentários e textos entre aspas são ignorados para não acusar a palavra "DELETE" numa explicação.
+const DESTRUCTIVE = /(?<!\bON\s+)\b(DROP|TRUNCATE|DELETE|UPDATE|RENAME|REPLACE)\b/gi;
+export function destructiveCommands(sql) {
+  const code = sql
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\n]*/g, ' ')
+    .replace(/'(?:[^'\\]|\\.|'')*'/g, "''");
+  return [...new Set([...code.matchAll(DESTRUCTIVE)].map((m) => m[1].toUpperCase()))];
+}
+
 // required: [{name, checksum}] (arquivos). applied: [{name, checksum}] (tabela schema_migrations).
 // pending = existe no código mas não no banco. changed = aplicada, mas o arquivo foi editado depois.
 export function diffMigrations(required, applied) {
