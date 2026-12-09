@@ -21,14 +21,14 @@ export default function ProductGrid({ products }) {
               ) : null}
               <span className="cartao-ver" aria-hidden="true">Ver produto →</span>
             </div>
-            <p className="cartao-marca">{p.brand.name}</p>
+            <p className="cartao-marca"><span>{p.brand.name}</span>{p.category && <span>{p.category.name}</span>}</p>
             <h3 className="cartao-nome">{p.name}</h3>
             <Price product={p} />
-            {p.available && p.availableSizes?.length > 0 && (
-              <p className="cartao-tamanhos" aria-label={`Tamanhos disponíveis: ${p.availableSizes.map(sizeLabel).join(', ')}`}>
-                {p.availableSizes.slice(0, 6).map(sizeLabel).join(' · ')}{p.availableSizes.length > 6 ? ' …' : ''}
-              </p>
-            )}
+            <p className="cartao-tamanhos" title={p.availableSizes?.length ? `Tamanhos: ${p.availableSizes.map(sizeLabel).join(', ')}` : undefined}>
+              {p.available && p.availableSizes?.length > 0
+                ? `${p.availableSizes.length} ${p.availableSizes.length === 1 ? 'tamanho disponível' : 'tamanhos disponíveis'}`
+                : 'Sem estoque'}
+            </p>
           </Link>
           <FavoriteButton slug={p.slug} name={p.name} />
         </li>

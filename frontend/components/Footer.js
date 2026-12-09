@@ -10,44 +10,34 @@ export default async function Footer() {
       <div className="conteudo rodape-colunas">
         <div className="rodape-marca">
           <Logo small />
-          <p>Fonte dos Tênis. Loja on-line, enviamos para todo o Brasil pelos Correios.</p>
+          <p>Tênis importados com curadoria streetwear. Compra on-line com Pix ou cartão e envio para todo o Brasil pelos Correios.</p>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="rodape-insta">@charadaimportss_ ↗</a>
         </div>
-        <nav aria-label="Loja">
-          <p className="rodape-titulo">Loja</p>
+        <nav aria-label="Catálogo">
+          <p className="rodape-titulo">Catálogo</p>
           <ul>
-            <li><Link href="/produtos">Todos os produtos</Link></li>
+            <li><Link href="/produtos">Todos os tênis</Link></li>
             {categories.map((c) => <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>)}
+            {brands.map((b) => <li key={b.slug}><Link href={`/marca/${b.slug}`}>{b.name}</Link></li>)}
+            <li><Link href="/produtos?ordem=menor-preco">Ofertas</Link></li>
           </ul>
         </nav>
-        {brands.length > 0 && (
-          <nav aria-label="Marcas">
-            <p className="rodape-titulo">Marcas</p>
-            <ul>{brands.map((b) => <li key={b.slug}><Link href={`/marca/${b.slug}`}>{b.name}</Link></li>)}</ul>
-          </nav>
-        )}
-        <div>
-          <p className="rodape-titulo">Atendimento</p>
-          <ul>
-            <li><a href={whatsappUrl(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer">WhatsApp {WHATSAPP_LABEL}</a></li>
-            <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram @charadaimportss_</a></li>
-            <li><Link href="/carrinho">Minha sacola</Link></li>
-          </ul>
-        </div>
         <nav aria-label="Ajuda">
           <p className="rodape-titulo">Ajuda</p>
           <ul>
-            <li><Link href="/ajuda#comprar">Como comprar</Link></li>
+            <li><Link href="/ajuda">Central de ajuda</Link></li>
             <li><Link href="/ajuda#envio">Envio e prazo</Link></li>
             <li><Link href="/ajuda#trocas">Trocas e devoluções</Link></li>
             <li><Link href="/ajuda#medidas">Tabela de medidas</Link></li>
-            <li><Link href="/favoritos">Meus favoritos</Link></li>
+            <li><Link href="/favoritos">Favoritos</Link></li>
+            <li><Link href="/conta">Minha conta</Link></li>
+            <li><a href={whatsappUrl(GENERIC_MESSAGE)} target="_blank" rel="noopener noreferrer">WhatsApp {WHATSAPP_LABEL}</a></li>
           </ul>
         </nav>
         <div>
-          <p className="rodape-titulo">Pagamento e envio</p>
+          <p className="rodape-titulo">Pagamento</p>
           <ul>
-            <li>Pix</li>
-            <li>Cartão de crédito</li>
+            <li>Pix e cartão de crédito</li>
             <li>Pagamento pelo Mercado Pago</li>
             <li>Envio pelos Correios</li>
           </ul>
