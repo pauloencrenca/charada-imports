@@ -177,7 +177,8 @@ test('fotos: assinatura, só aceita imagem da conta da loja, e exclusão registr
 
   const sig = await agent().post('/api/admin/uploads/signature', {});
   assert.equal(sig.status, 200);
-  assert.equal(sig.body.signature, signParams({ folder: env.CLOUDINARY_FOLDER, timestamp: sig.body.timestamp }, 's'));
+  assert.equal(sig.body.allowed_formats, 'jpg,jpeg,png,webp,avif');
+  assert.equal(sig.body.signature, signParams({ allowed_formats: sig.body.allowed_formats, folder: env.CLOUDINARY_FOLDER, timestamp: sig.body.timestamp }, 's'));
 
   const publicId = `${env.CLOUDINARY_FOLDER}/${TAG}`;
   const foreign = await agent().post(`/api/admin/products/${productId}/images`, {

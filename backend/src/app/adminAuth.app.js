@@ -3,6 +3,7 @@
 // exigência de JSON (um formulário de outro site não consegue enviar JSON sem passar pelo CORS).
 import { randomBytes, createHash } from 'node:crypto';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { AppError } from '../utils/AppError.js';
 import { verifyPassword } from '../utils/password.js';
 import { db } from '../config/db.js';
@@ -35,6 +36,7 @@ export async function login({ email, password }, ip) {
     // Ao bloquear, o contador zera: depois do bloqueio o IP tem de novo MAX_FAILED tentativas.
     const lock = await repo.lockIfTooMany(admin.id, ipKey, MAX_FAILED, LOCK_MINUTES);
     await recordAudit(db, { adminId: admin.id, ip }, lock ? 'admin.locked' : 'admin.login_failed', 'admin_user', admin.id);
+    logger.warn({ ip, adminId: admin.id, bloqueado: lock }, lock ? 'login do painel BLOQUEADO por excesso de tentativas' : 'login do painel recusado');
     throw badLogin();
   }
 

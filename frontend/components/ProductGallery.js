@@ -33,7 +33,7 @@ export default function ProductGallery({ images, badge }) {
         onMouseMove={current?.url ? zoomAt : undefined}
       >
         {/* key: remonta a foto a cada troca para tocar o fade */}
-        <div key={index} className="galeria-foto"><ProductImage image={current} eager={index === 0} /></div>
+        <div key={index} className="galeria-foto"><ProductImage image={current} eager={index === 0} width={1200} /></div>
         {badge}
         {many && (
           <>
@@ -47,7 +47,7 @@ export default function ProductGallery({ images, badge }) {
         <div className="miniaturas">
           {images.map((img, i) => (
             <button key={i} type="button" className="miniatura" aria-label={`Ver foto ${i + 1}`} aria-current={i === index} onClick={() => setIndex(i)}>
-              <ProductImage image={img} tint={i} />
+              <ProductImage image={img} tint={i} width={200} />
             </button>
           ))}
         </div>

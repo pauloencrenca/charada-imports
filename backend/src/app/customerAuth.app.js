@@ -3,6 +3,7 @@
 // (com bloqueio por tentativas e auditoria) e o admin continua podendo navegar na loja normalmente.
 import { randomBytes } from 'node:crypto';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { AppError } from '../utils/AppError.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { isDuplicateKeyError } from '../utils/sql.js';
@@ -47,7 +48,11 @@ export async function login({ email, password }, ip) {
   // shortcut: cliente não tem bloqueio por conta+IP como o admin, só o limite de requisições da rota; criar se houver abuso.
   const account = await repo.findAccountByEmail(email);
   const ok = await verifyPassword(password, account?.password_hash ?? DUMMY_HASH);
-  if (!account || !account.active || !ok) throw badLogin();
+  if (!account || !account.active || !ok) {
+    // Registro de tentativa errada (sem e-mail nem senha no log): picos por IP indicam ataque de força bruta.
+    logger.warn({ ip, conta: Boolean(account) }, 'login de cliente recusado');
+    throw badLogin();
+  }
   return { tipo: 'cliente', ...(await startSession(account)) };
 }
 

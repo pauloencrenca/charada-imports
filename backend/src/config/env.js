@@ -60,4 +60,17 @@ if (env.APP_ENV === 'production') {
     console.error(`Em produção configure: ${missing.join(', ') || 'MELHOR_ENVIO_SANDBOX=false'}.`);
     process.exit(1);
   }
+  // HTTPS obrigatório: cookies "secure" só funcionam em https e o Mercado Pago exige https no aviso de pagamento.
+  const notHttps = ['SITE_URL', 'PUBLIC_API_URL'].filter((k) => !/^https:\/\/[^/]+/.test(env[k]));
+  if (notHttps.length > 0) {
+    console.error(`Em produção ${notHttps.join(' e ')} deve começar com https://.`);
+    process.exit(1);
+  }
+  // O navegador chega na API passando pelo Next.js (rewrite /api), então sempre há ao menos 1 proxy na frente.
+  // Com TRUST_PROXY=0 todos os clientes teriam o IP do servidor do site: o limite de requisições e o bloqueio
+  // do login do painel passariam a valer para a loja inteira (um atacante trancaria o admin para todos).
+  if (env.TRUST_PROXY < 1) {
+    console.error('Em produção configure TRUST_PROXY (1 + o número de proxies na frente do site; veja o README).');
+    process.exit(1);
+  }
 }

@@ -2,6 +2,7 @@
 // Fotos que se revezam no fundo de um bloco de marca ou família (ex.: os tênis da Nike, um de cada vez).
 // Troca a cada 3 s com fade; com prefers-reduced-motion fica parada na primeira.
 import { useEffect, useState } from 'react';
+import { imageUrl } from '../lib/imagem';
 
 const INTERVAL = 3000;
 
@@ -18,7 +19,7 @@ export default function TileImages({ urls, offset = 0 }) {
   if (!total) return null;
   return (
     <span className="estilo-fotos" aria-hidden="true">
-      {urls.map((u, i) => <img key={u} src={u} alt="" loading="lazy" decoding="async" className={i === index ? 'ativa' : ''} />)}
+      {urls.map((u, i) => <img key={u} src={imageUrl(u, 640)} alt="" loading="lazy" decoding="async" className={i === index ? 'ativa' : ''} />)}
     </span>
   );
 }

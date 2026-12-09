@@ -7,10 +7,25 @@ import HowToBuy from '../components/HowToBuy';
 import FamilyShowcase from '../components/FamilyShowcase';
 import WhatsAppNotice from '../components/WhatsAppNotice';
 import TileImages from '../components/TileImages';
+import JsonLd from '../components/JsonLd';
+import { SITE_URL, INSTAGRAM_URL } from '../lib/catalog';
 
 export const dynamic = 'force-dynamic'; // a API não está disponível no build; dados ficam em cache por 60 s
 
-export const metadata = { alternates: { canonical: '/' } };
+export const metadata = {
+  title: { absolute: 'Charada Imports | Tênis importados com envio para todo o Brasil' },
+  alternates: { canonical: '/' },
+  openGraph: { url: '/' },
+};
+
+// Quem é a loja (Organization) e o site (WebSite): só dados reais, sem avaliações.
+const lojaJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': `${SITE_URL}/#loja`, name: 'Charada Imports', url: SITE_URL, sameAs: [INSTAGRAM_URL] },
+    { '@type': 'WebSite', '@id': `${SITE_URL}/#site`, name: 'Charada Imports', url: SITE_URL, inLanguage: 'pt-BR', publisher: { '@id': `${SITE_URL}/#loja` } },
+  ],
+};
 
 export default async function Home() {
   let offline = false;
@@ -52,6 +67,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={lojaJsonLd} />
       <section className="abertura revelar">
         <span className="abertura-marca" aria-hidden="true">?</span>
         <p className="abertura-chamada">Charada Imports</p>

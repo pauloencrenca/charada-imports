@@ -32,8 +32,10 @@ export async function quoteShipping({ fromCep, toCep, quantity, insuranceCents }
   } catch {
     throw new AppError(502, 'Serviço de frete indisponível. Tente de novo em instantes.', { code: 'shipping_unavailable' });
   }
-  if (!res.ok) throw new AppError(502, 'Serviço de frete indisponível. Tente de novo em instantes.', { code: 'shipping_unavailable' });
-  const options = await res.json();
+  const unavailable = () => new AppError(502, 'Serviço de frete indisponível. Tente de novo em instantes.', { code: 'shipping_unavailable' });
+  if (!res.ok) throw unavailable();
+  const options = await res.json().catch(() => null);
+  if (!Array.isArray(options)) throw unavailable(); // resposta fora do formato esperado vira 502, não 500
   return options
     .filter((o) => !o.error && (o.custom_price ?? o.price))
     .map((o) => ({

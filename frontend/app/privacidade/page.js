@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { whatsappUrl, GENERIC_MESSAGE, WHATSAPP_LABEL } from '../../lib/whatsapp';
 
+// Dinâmica para ler SITE_URL e ALLOW_INDEXING da hospedagem (no build ficaria noindex e canonical de localhost).
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Política de privacidade',
   description: 'Quais dados a Charada Imports usa para entregar o seu pedido, com quem compartilha e como pedir acesso ou exclusão (LGPD).',

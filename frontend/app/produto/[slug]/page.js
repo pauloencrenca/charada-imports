@@ -10,6 +10,7 @@ import SizePicker from '../../../components/SizePicker';
 import FavoriteButton from '../../../components/FavoriteButton';
 import ShareButton from '../../../components/ShareButton';
 import ShippingEstimate from '../../../components/ShippingEstimate';
+import JsonLd from '../../../components/JsonLd';
 
 const sizeLabel = (size) => String(size).replace('.', ',');
 
@@ -42,25 +43,40 @@ export default async function Produto({ params }) {
   const sizes = p.variants.filter((v) => v.available).map((v) => sizeLabel(v.size));
 
   // Dados estruturados (Google Shopping / resultados com preço).
+  const url = `${SITE_URL}/produto/${slug}`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    '@id': `${url}#produto`,
+    url,
     name: p.name,
-    description: p.shortDescription ?? undefined,
+    description: p.shortDescription ?? p.description ?? undefined,
     image: p.images.filter((i) => i.url).map((i) => i.url),
     brand: { '@type': 'Brand', name: p.brand.name },
     offers: {
       '@type': 'Offer',
-      url: `${SITE_URL}/produto/${slug}`,
+      url,
       priceCurrency: 'BRL',
       price: ((p.salePriceCents ?? p.priceCents) / 100).toFixed(2),
       availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     },
   };
 
+  // Trilha (Início > Família > Produto) igual à mostrada na página.
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: p.category.name, item: `${SITE_URL}/categoria/${p.category.slug}` },
+      { '@type': 'ListItem', position: 3, name: p.name, item: url },
+    ],
+  };
+
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbLd} />
       <nav aria-label="Você está em" className="trilha">
         <Link href="/">Início</Link> / <Link href={`/categoria/${p.category.slug}`}>{p.category.name}</Link> / <span>{p.name}</span>
       </nav>

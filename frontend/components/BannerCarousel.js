@@ -3,6 +3,7 @@
 // e não passa sozinho para quem pediu menos movimento no sistema (prefers-reduced-motion).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { imageUrl } from '../lib/imagem';
 
 const INTERVAL = 6000;
 
@@ -37,7 +38,7 @@ export default function BannerCarousel({ banners }) {
             aria-hidden={i !== index}
             inert={i !== index ? true : undefined}
           >
-            {b.image && <img src={b.image.url} alt={b.image.alt} loading={i === 0 ? 'eager' : 'lazy'} />}
+            {b.image && <img src={imageUrl(b.image.url, 1600)} alt={b.image.alt} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : undefined} />}
             <div className="banner-texto">
               <h2>{b.title}</h2>
               {b.subtitle && <p>{b.subtitle}</p>}
