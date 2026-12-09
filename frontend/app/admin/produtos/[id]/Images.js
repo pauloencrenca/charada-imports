@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { api, errorText } from '../../lib';
 
-const MAX_MB = 10;
+const MAX_MB = 10; // limite também do plano grátis do Cloudinary
 const MAX_FILES = 20;
 
 export default function Images({ product, onChange }) {
@@ -33,6 +33,7 @@ export default function Images({ product, onChange }) {
         up.append('api_key', sig.apiKey);
         up.append('timestamp', String(sig.timestamp));
         up.append('folder', sig.folder);
+        up.append('allowed_formats', sig.allowed_formats); // assinado pela API: o Cloudinary recusa outros formatos
         up.append('signature', sig.signature);
         const res = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`, { method: 'POST', body: up });
         const uploaded = await res.json();

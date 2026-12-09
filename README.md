@@ -277,3 +277,36 @@ Toda mudança entra no histórico do pedido e na auditoria (`order.status`).
 | GET | `/api/admin/orders?status=&q=&page=` | lista (busca por código, nome ou e-mail) e contagem por status |
 | GET | `/api/admin/orders/:id` | pedido completo: cliente, endereço, itens, pagamentos e histórico |
 | PATCH | `/api/admin/orders/:id/status` | `{status: 'shipped'\|'delivered'\|'canceled', trackingCode?, note?}` |
+
+# Produção: checklist de publicação
+
+Relatório completo da auditoria (segurança, SEO, banco): veja o PR "Auditoria de produção".
+
+## Variáveis obrigatórias da API em produção
+A API **não inicia** se faltar alguma destas (`APP_ENV=production`):
+`PUBLIC_API_URL` e `SITE_URL` em **https://**, `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`,
+`MELHOR_ENVIO_TOKEN`, `MELHOR_ENVIO_USER_AGENT`, `MELHOR_ENVIO_SANDBOX=false` e `TRUST_PROXY` ≥ 1.
+
+## TRUST_PROXY (IP real do cliente)
+O navegador chama a API passando pelo Next.js (`/api/*`), e o Next.js **não** acrescenta o IP do cliente no
+`X-Forwarded-For`: ele só repassa o que recebeu. Por isso:
+- O site (Next.js) **precisa** ficar atrás do proxy da hospedagem (Vercel, Render, Railway ou um nginx), que grava o IP real.
+  Nunca exponha `next start` direto na internet: o IP poderia ser falsificado e o bloqueio de login do painel, contornado.
+- Na API use `TRUST_PROXY=1` nesse cenário. Com `0`, todos os clientes teriam o mesmo IP (o do site) e o limite de
+  requisições e o bloqueio do login valeriam para a loja inteira.
+
+## Site (frontend)
+- `SITE_URL=https://seu-dominio` e `ALLOW_INDEXING=true` só no ambiente de produção (antes disso a loja fica fora do Google).
+- `API_URL` é lido no **build** (rewrite `/api`): configure antes de rodar `npm run build`.
+
+## Chaves com o mínimo de permissão
+- Mercado Pago: credenciais de **produção** só na hospedagem; em teste, as de teste. Cadastre o webhook (evento *Pagamentos*)
+  em `https://SUA-API/api/payments/webhook/mercadopago` e copie a "assinatura secreta" para `MP_WEBHOOK_SECRET`.
+- Melhor Envio: gere o token só com o escopo `shipping-calculate` (a loja só cota frete).
+- Banco: usuário próprio da loja (não o administrador do provedor), com acesso só ao banco da loja.
+
+## Antes de abrir
+1. Trocar as senhas que já apareceram em conversas ou prints (banco, Cloudinary, admin do painel) e usar senha forte no admin.
+2. Rodar `npm test` no backend e `npm run build` no frontend.
+3. Monitor de disponibilidade (ex.: UptimeRobot) em `https://SUA-API/api/health/ready` e na home do site.
+4. Testar uma compra real de valor baixo com Pix e estornar pelo painel do Mercado Pago.

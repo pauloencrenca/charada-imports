@@ -15,11 +15,14 @@ export function signParams(params, secret) {
   return createHash('sha1').update(toSign + secret).digest('hex');
 }
 
+export const ALLOWED_FORMATS = 'jpg,jpeg,png,webp,avif';
+
 export function createUploadSignature(now = Date.now()) {
   if (!isCloudinaryConfigured()) {
     throw new AppError(503, 'Envio de fotos indisponível: configure as chaves do Cloudinary', { code: 'cloudinary_off' });
   }
-  const params = { folder: env.CLOUDINARY_FOLDER, timestamp: Math.floor(now / 1000) };
+  // allowed_formats entra na assinatura: o Cloudinary recusa qualquer outro tipo de arquivo, mesmo com a chave em mãos.
+  const params = { allowed_formats: ALLOWED_FORMATS, folder: env.CLOUDINARY_FOLDER, timestamp: Math.floor(now / 1000) };
   return {
     cloudName: env.CLOUDINARY_CLOUD_NAME,
     apiKey: env.CLOUDINARY_API_KEY,

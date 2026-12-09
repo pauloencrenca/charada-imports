@@ -148,7 +148,9 @@ test('carrinho: tamanho repetido e quantidade acima do limite são recusados', a
 });
 
 test('checkout Pix: reserva o estoque, calcula total com frete e devolve o QR code', async () => {
-  const res = await checkout(body([item('pix')]));
+  // Valores e status enviados pelo navegador são ignorados: preço, frete e total vêm do servidor.
+  const tampered = body([{ ...item('pix'), unitPriceCents: 1 }]);
+  const res = await checkout({ ...tampered, totalCents: 1, subtotalCents: 1, shippingCents: 0, discountCents: 99999, status: 'paid' });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   assert.match(res.body.code, /^CH-[0-9A-Z]{8}$/);
   assert.equal(res.body.status, 'pending_payment');
@@ -161,6 +163,11 @@ test('checkout Pix: reserva o estoque, calcula total com frete e devolve o QR co
   const o = await orderRow(res.body.code);
   assert.equal(o.uf, 'SP');
   assert.equal(o.cep, '01310100');
+
+  // Voltar à página do pedido (como depois do "sucesso") não muda nada: só o aviso do Mercado Pago marca pago.
+  const back = await request(app).get(`/api/orders/${res.body.code}`);
+  assert.equal(back.body.status, 'pending_payment');
+  assert.equal((await orderRow(res.body.code)).discount_cents, 0);
 
   // Reservado: outro cliente não consegue comprar o mesmo par
   const other = await checkout(body([item('pix')]));

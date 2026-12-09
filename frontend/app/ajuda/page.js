@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { whatsappUrl, GENERIC_MESSAGE, WHATSAPP_LABEL } from '../../lib/whatsapp';
 import HowToBuy from '../../components/HowToBuy';
 
+// Dinâmica para ler SITE_URL e ALLOW_INDEXING da hospedagem (no build ficaria noindex e canonical de localhost).
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Ajuda',
   description: 'Como comprar, envio, pagamento, trocas e devoluções e tabela de medidas da Charada Imports.',
