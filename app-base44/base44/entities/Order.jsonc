@@ -1,0 +1,147 @@
+{
+  "name": "Order",
+  "type": "object",
+  "properties": {
+    "order_number": {
+      "type": "string"
+    },
+    "customer_name": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "cpf": {
+      "type": "string"
+    },
+    "cep": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "address_number": {
+      "type": "string"
+    },
+    "complement": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "shipping_method": {
+      "type": "string"
+    },
+    "shipping_label": {
+      "type": "string"
+    },
+    "shipping_days": {
+      "type": "string"
+    },
+    "shipping_cents": {
+      "type": "number"
+    },
+    "subtotal_cents": {
+      "type": "number"
+    },
+    "total_cents": {
+      "type": "number"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "pix",
+        "cartao"
+      ],
+      "enumColors": [
+        "green",
+        "blue"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aguardando_pagamento",
+        "pago",
+        "enviado",
+        "cancelado"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "blue",
+        "red"
+      ],
+      "default": "aguardando_pagamento"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand_name": {
+            "type": "string"
+          },
+          "image_key": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "price_cents": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "order_number",
+    "customer_name",
+    "email",
+    "total_cents"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

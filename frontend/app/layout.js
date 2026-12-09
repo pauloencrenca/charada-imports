@@ -1,5 +1,5 @@
 import './globals.css';
-import { Archivo, Inter, Yellowtail } from 'next/font/google';
+import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import WhatsAppFloat from '../components/WhatsAppFloat';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -14,15 +14,15 @@ export const metadata = {
   robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--fonte-titulo' });
+const titulo = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--fonte-titulo' });
 const inter = Inter({ subsets: ['latin'], variable: '--fonte-texto' });
-const script = Yellowtail({ subsets: ['latin'], weight: '400', variable: '--fonte-script' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--fonte-mono' });
 
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0A0A0A' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#080808' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt-BR" className={`${archivo.variable} ${inter.variable} ${script.variable}`}>
+    <html lang="pt-BR" className={`${titulo.variable} ${inter.variable} ${mono.variable}`}>
       <body>
         <a href="#principal" className="pular">Pular para o conteúdo</a>
         <Header />
