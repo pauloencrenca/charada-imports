@@ -63,7 +63,9 @@ export default async function Home() {
   // Ofertas: os que estão com preço promocional, maior desconto primeiro (sem filtro na API, sai das 48 já carregadas).
   const deals = (all?.items ?? []).filter((p) => p.available && p.salePriceCents)
     .sort((a, b) => a.salePriceCents / a.priceCents - b.salePriceCents / b.priceCents).slice(0, 8);
-  const heroProduct = [...(featured?.items ?? []), ...(latest?.items ?? [])].find((p) => p.image?.url);
+  // Foto real tem preferência sobre a ilustrativa.
+  const heroPool = [...(featured?.items ?? []), ...(latest?.items ?? [])].filter((p) => p.image?.url);
+  const heroProduct = heroPool.find((p) => !p.image.isPlaceholder) ?? heroPool[0];
   const hasProducts =featured?.items.length > 0 || latest?.items.length > 0;
   // Só dados simples vão para o carrossel (componente de navegador).
   const slides = banners.map((b) => ({ ...b, href: b.cta && safeHref(b.cta.url), cta: b.cta?.label }));
