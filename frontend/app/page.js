@@ -72,7 +72,7 @@ export default async function Home() {
       <JsonLd data={lojaJsonLd} />
       <section className="abertura">
         <div className="abertura-texto-col">
-          <p className="abertura-chamada"><span aria-hidden="true" />Charada Imports · Fonte dos Tênis</p>
+          <p className="abertura-chamada"><span aria-hidden="true" />Charada Imports · Decifre o seu próximo par</p>
           <h1 className="abertura-titulo">Pise <span>diferente.</span></h1>
           <p className="abertura-texto">Escolha o modelo e o tamanho, pague com Pix ou cartão e receba em casa. Enviamos para todo o Brasil pelos Correios.</p>
           <div className="abertura-acoes">
@@ -87,7 +87,7 @@ export default async function Home() {
         </div>
         {/* Palco do TN: tênis recortado flutuando sobre um brilho lime (foto ilustrativa, ver /modelos/CREDITOS.txt) */}
         <Link href={tnHref} className="palco" aria-label="Ver a linha Air Max Plus TN">
-          <span className="palco-sigla" aria-hidden="true">TN</span>
+          <span className="palco-sigla" aria-hidden="true">?</span>
           <span className="palco-brilho" aria-hidden="true" />
           <img src="/modelos/tn-preto-recorte.png" alt="" width="586" height="288" className="palco-tenis" fetchPriority="high" />
           <span className="palco-sombra" aria-hidden="true" />
