@@ -720,12 +720,12 @@ main.conteudo { padding-top: 24px; padding-bottom: 96px; min-height: 60vh; }
 }
 
 /* Palco do TN na abertura: tênis recortado flutuando, brilho lime pulsando, sigla vazada ao fundo */
-.palco { position: relative; display: grid; place-items: center; min-height: clamp(280px, 38vw, 520px); isolation: isolate; text-decoration: none; overflow: hidden; }
-.palco-sigla { position: absolute; z-index: -2; font-family: var(--titulo); font-weight: 700; font-size: clamp(10rem, 26vw, 24rem); line-height: 1; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 2px rgb(212 255 0 / 0.35); translate: 0 -14%; user-select: none; }
-.palco-brilho { position: absolute; z-index: -1; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(212 255 0 / 0.32), rgb(212 255 0 / 0.08) 55%, transparent); filter: blur(8px); animation: pulsar 4s ease-in-out infinite; }
-.palco-tenis { width: min(92%, 560px); height: auto; transform: rotate(-8deg); filter: brightness(1.25) contrast(1.1) drop-shadow(0 0 1px rgb(212 255 0 / 0.7)) drop-shadow(0 0 28px rgb(212 255 0 / 0.25)); animation: flutuar 5s ease-in-out infinite; transition: filter 0.3s; }
+.palco { position: relative; display: grid; place-items: center; min-height: clamp(340px, 42vw, 600px); padding: 32px 0 64px; isolation: isolate; text-decoration: none; }
+.palco-sigla { position: absolute; z-index: -2; font-family: var(--titulo); font-weight: 700; font-size: clamp(8rem, 19vw, 18rem); line-height: 1; letter-spacing: -0.06em; color: transparent; -webkit-text-stroke: 2px rgb(212 255 0 / 0.35); translate: 0 -14%; user-select: none; }
+.palco-brilho { position: absolute; z-index: -1; width: 85%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(212 255 0 / 0.32), rgb(212 255 0 / 0.08) 55%, transparent); filter: blur(8px); animation: pulsar 4s ease-in-out infinite; }
+.palco-tenis { width: min(100%, 620px); height: auto; transform: rotate(-8deg); filter: brightness(1.25) contrast(1.1) drop-shadow(0 0 1px rgb(212 255 0 / 0.7)) drop-shadow(0 0 28px rgb(212 255 0 / 0.25)); animation: flutuar 5s ease-in-out infinite; transition: filter 0.3s; }
 .palco:hover .palco-tenis { filter: brightness(1.35) contrast(1.1) drop-shadow(0 0 2px rgb(212 255 0 / 0.9)) drop-shadow(0 0 40px rgb(212 255 0 / 0.4)); }
-.palco-sombra { position: absolute; bottom: 16%; width: 55%; height: 18px; border-radius: 50%; background: rgb(0 0 0 / 0.75); filter: blur(10px); z-index: -1; animation: sombra 5s ease-in-out infinite; }
+.palco-sombra { position: absolute; bottom: 22%; width: 55%; height: 18px; border-radius: 50%; background: rgb(0 0 0 / 0.75); filter: blur(10px); z-index: -1; animation: sombra 5s ease-in-out infinite; }
 .palco-legenda { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid rgb(255 255 255 / 0.1); font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(255 255 255 / 0.7); }
 @keyframes flutuar { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
 @keyframes sombra { 0%, 100% { scale: 1; opacity: 0.8; } 50% { scale: 0.82; opacity: 0.5; } }
