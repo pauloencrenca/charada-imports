@@ -1,9 +1,9 @@
 /* Botão da conta no topo e telas /entrar e /conta. Separado do globals.css de propósito. */
-.conta-topo { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--borda-forte); border-radius: 999px; text-decoration: none; font-size: 14px; white-space: nowrap; color: var(--tinta); }
-.conta-topo:hover { border-color: var(--tinta); }
+.conta-topo { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid rgb(255 255 255 / 0.15); border-radius: var(--raio); text-decoration: none; font-size: 14px; white-space: nowrap; color: var(--tinta); }
+.conta-topo:hover { border-color: var(--sinal); color: var(--sinal); }
 .conta-pagina { max-width: 440px; margin: 40px auto 80px; }
 .conta-abas { display: flex; gap: 8px; margin-bottom: 20px; }
-.conta-abas button { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--borda-forte); background: transparent; color: var(--tinta); font-weight: 600; cursor: pointer; }
+.conta-abas button { flex: 1; padding: 10px; border-radius: var(--raio); border: 1px solid var(--borda-forte); background: transparent; color: var(--tinta); font-weight: 600; cursor: pointer; }
 .conta-abas button[aria-pressed='true'] { background: var(--tinta); color: var(--branco); border-color: var(--tinta); }
 .conta-form { display: flex; flex-direction: column; gap: 14px; }
 .conta-acoes { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }

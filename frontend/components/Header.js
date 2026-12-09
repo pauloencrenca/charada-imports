@@ -6,21 +6,14 @@ import CartButton from './CartButton';
 import FavoritesLink from './FavoritesLink';
 import ContaButton from './ContaButton';
 import MenuRolagem from './MenuRolagem';
+import Ticker from './Ticker';
 
 export default async function Header() {
   // API fora do ar não derruba o site inteiro
   const [categories, brands] = await Promise.all([getCategories().catch(() => []), getBrands().catch(() => [])]);
   return (
     <header className="topo">
-      <div className="faixa">
-        <p className="sr-only">Fonte dos Tênis. Enviamos para todo o Brasil pelos Correios. Pix ou cartão.</p>
-        {/* texto repetido para a faixa correr sem emenda; a cópia fica oculta para leitores de tela */}
-        <div className="faixa-trilho" aria-hidden="true">
-          {[0, 1].map((k) => (
-            <span key={k}>Fonte dos Tênis <i>✦</i> Enviamos para todo o Brasil pelos Correios <i>✦</i> Pix ou cartão <i>✦</i> Atendimento no WhatsApp <i>✦</i> </span>
-          ))}
-        </div>
-      </div>
+      <Ticker items={['Fonte dos Tênis', 'Envio para todo o Brasil pelos Correios', 'Pix ou cartão', 'Pagamento pelo Mercado Pago', 'Atendimento no WhatsApp']} />
       <div className="topo-linha conteudo">
         <Logo />
         <MenuRolagem>
