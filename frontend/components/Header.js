@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCategories } from '../lib/catalog';
+import { getBrands, getCategories } from '../lib/catalog';
 import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 import CartButton from './CartButton';
@@ -10,9 +10,7 @@ import Ticker from './Ticker';
 
 export default async function Header() {
   // API fora do ar não derruba o site inteiro
-  const categories = await getCategories().catch(() => []);
-  // Menu curto: as linhas principais (TN, Vomero, Shox) quando existem; o resto fica na home e no rodapé.
-  const destaque = [/^air max plus tn$/i, /vomero/i, /shox/i].map((re) => categories.find((c) => re.test(c.name))).filter(Boolean);
+  const [categories, brands] = await Promise.all([getCategories().catch(() => []), getBrands().catch(() => [])]);
   return (
     <header className="topo">
       <Ticker items={['Fonte dos Tênis', 'Frete grátis acima de R$ 499', '5% off no Pix', '3x sem juros', 'Envio em até 24h', 'Primeira troca grátis', 'Nota fiscal e garantia']} />
@@ -20,7 +18,10 @@ export default async function Header() {
         <Logo />
         <MenuRolagem>
             <li><Link href="/produtos">Novidades</Link></li>
-            {destaque.map((c) => (
+            {brands.map((b) => (
+              <li key={`marca-${b.slug}`}><Link href={`/marca/${b.slug}`} className="menu-marca">{b.name}</Link></li>
+            ))}
+            {categories.map((c) => (
               <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>
             ))}
             <li><Link href="/produtos?ordem=menor-preco" className="menu-oferta">Ofertas</Link></li>
