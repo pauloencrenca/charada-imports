@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import ProductImage from '../../components/ProductImage';
 import { readCart, writeCart, shopApi, toItems, sizeLabel, brl, cartCount, productImages, MAX_QTY } from '../../lib/shop';
+import { FREE_SHIPPING_MIN_CENTS } from '../../lib/promocoes';
 
 export default function Sacola() {
   const [cart, setCart] = useState(null); // null = lendo o navegador
@@ -88,7 +89,7 @@ export default function Sacola() {
           ) : (
             <>
               <div className="resumo-linha"><span>Subtotal</span><span className="preco">{quote ? brl(quote.subtotalCents) : '…'}</span></div>
-              <p className="muted resumo-nota">O frete é calculado no próximo passo, pelo CEP de entrega.</p>
+              <p className="muted resumo-nota">O frete é calculado no próximo passo, pelo CEP de entrega.{quote && (quote.subtotalCents >= FREE_SHIPPING_MIN_CENTS ? ' Seu pedido tem frete grátis na opção mais barata.' : ` Faltam ${brl(FREE_SHIPPING_MIN_CENTS - quote.subtotalCents)} para o frete grátis.`)}</p>
               {quote && !quote.ok && <p className="erro" role="alert">Ajuste os itens marcados para continuar.</p>}
               {quote?.ok
                 ? <Link href="/finalizar-compra" className="botao botao-sinal botao-largo">Finalizar compra</Link>

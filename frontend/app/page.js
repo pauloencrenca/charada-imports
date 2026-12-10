@@ -30,9 +30,10 @@ const lojaJsonLd = {
 
 // Perguntas da home: só o que a loja de fato faz (o detalhe fica na Central de ajuda).
 const faq = (installments) => [
-  ['Como funciona o pagamento?', `Pix ou cartão de crédito${installments > 1 ? ` em até ${installments}x` : ''}, processados pelo Mercado Pago. Os dados do cartão vão direto para o Mercado Pago e nunca passam pela loja.`],
-  ['Qual o prazo de entrega?', 'Enviamos para todo o Brasil pelos Correios. O valor e o prazo do frete aparecem na página do produto e na finalização da compra, já para o seu CEP.'],
-  ['Posso trocar ou devolver?', 'Pode. Você tem 7 dias corridos depois de receber para desistir da compra (Código de Defesa do Consumidor). O tênis volta sem uso, na caixa original; chame no WhatsApp com o código do pedido.'],
+  ['Como funciona o pagamento?', `Pix com 5% de desconto ou cartão de crédito${installments > 1 ? ` em até ${installments}x sem juros` : ''}, processados pelo Mercado Pago. Os dados do cartão vão direto para o Mercado Pago e nunca passam pela loja.`],
+  ['Qual o prazo de entrega?', 'Postamos em até 24h úteis depois do pagamento, pelos Correios, para todo o Brasil. Acima de R$ 499 em produtos o frete mais barato é grátis. O prazo aparece na página do produto e na finalização da compra, já para o seu CEP.'],
+  ['Posso trocar ou devolver?', 'Pode. A primeira troca de numeração é por nossa conta, e você tem 7 dias corridos depois de receber para desistir da compra (Código de Defesa do Consumidor). O tênis volta sem uso, na caixa original; chame no WhatsApp com o código do pedido.'],
+  ['Vem com nota fiscal?', 'Sim. Todo pedido sai com nota fiscal e garantia.'],
   ['Como escolho meu número?', 'Meça o pé do calcanhar até a ponta do dedo maior e compare com a tabela de medidas da Central de ajuda. Ficou entre dois números? Escolha o maior.'],
   ['Preciso criar conta para comprar?', 'Não. Dá para comprar como visitante; com a conta você acompanha seus pedidos num lugar só.'],
 ];
@@ -91,9 +92,9 @@ export default async function Home() {
             <Link href={tnHref} className="botao botao-contorno">Linha TN</Link>
           </div>
           <dl className="abertura-numeros">
-            <div><dt>Pix</dt><dd>ou cartão</dd></div>
-            <div><dt>{installments > 1 ? `${installments}x` : 'Cartão'}</dt><dd>{installments > 1 ? 'no cartão' : 'de crédito'}</dd></div>
-            <div><dt>Brasil</dt><dd>envio pelos Correios</dd></div>
+            <div><dt>5% off</dt><dd>no Pix</dd></div>
+            <div><dt>{installments > 1 ? `${installments}x` : 'Cartão'}</dt><dd>{installments > 1 ? 'sem juros' : 'de crédito'}</dd></div>
+            <div><dt>Frete grátis</dt><dd>acima de R$ 499</dd></div>
           </dl>
         </div>
         {/* Palco do TN: tênis recortado flutuando sobre um brilho (foto ilustrativa, ver /modelos/CREDITOS.txt) */}
@@ -197,7 +198,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <TrustBar installments={installments} />
+      <TrustBar />
 
       {shots.length > 0 && (
         <section className="secao">

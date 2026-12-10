@@ -32,6 +32,19 @@ export async function quoteCart(items) {
   return { items: lines, subtotalCents, ok };
 }
 
+// ---------- Promoções da loja (as mesmas que a vitrine anuncia, via /checkout/config) ----------
+
+export const FREE_SHIPPING_MIN_CENTS = 49900; // frete mais barato grátis a partir de R$ 499 em produtos
+export const PIX_DISCOUNT_PERCENT = 5;
+export const pixDiscountCents = (subtotalCents) => Math.round((subtotalCents * PIX_DISCOUNT_PERCENT) / 100);
+
+// A partir do mínimo, a opção mais barata sai de graça; as outras mantêm o preço cotado.
+export function applyFreeShipping(options, subtotalCents) {
+  if (subtotalCents < FREE_SHIPPING_MIN_CENTS || options.length === 0) return options;
+  const cheapest = options.reduce((a, b) => (b.priceCents < a.priceCents ? b : a));
+  return options.map((o) => (o === cheapest ? { ...o, priceCents: 0, free: true } : o));
+}
+
 // ---------- Frete ----------
 
 async function originCep() {
@@ -45,7 +58,7 @@ export async function quoteShippingForCart({ cep, items }) {
   if (!cart.ok) throw unavailableError(cart.lines);
   const quantity = items.reduce((s, i) => s + i.quantity, 0);
   const options = await providers.quoteShipping({ fromCep: await originCep(), toCep: cep, quantity, insuranceCents: cart.subtotalCents });
-  return { options, subtotalCents: cart.subtotalCents };
+  return { options: applyFreeShipping(options, cart.subtotalCents), subtotalCents: cart.subtotalCents };
 }
 
 // ---------- Checkout ----------
@@ -105,13 +118,15 @@ async function createOrderTx(conn, input, shipping, expiresAt) {
   for (const l of cart.lines) await repo.reserveVariant(conn, l.variantId, l.quantity);
 
   const code = newOrderCode();
-  const totalCents = cart.subtotalCents + shipping.priceCents;
+  const discountCents = input.payment.method === 'pix' ? pixDiscountCents(cart.subtotalCents) : 0;
+  const totalCents = cart.subtotalCents + shipping.priceCents - discountCents;
   const orderId = await repo.insertOrder(conn, {
     code,
     customer_id: customerId,
     payment_method: input.payment.method,
     subtotal_cents: cart.subtotalCents,
     shipping_cents: shipping.priceCents,
+    discount_cents: discountCents,
     total_cents: totalCents,
     recipient_name: a.recipientName, cep: a.cep, street: a.street, number: a.number, complement: a.complement ?? null,
     district: a.district, city: a.city, uf: a.uf,

@@ -5,6 +5,7 @@ import ProductGrid from '../../../components/ProductGrid';
 import ProductGallery from '../../../components/ProductGallery';
 import Price from '../../../components/Price';
 import { discountLabel } from '../../../lib/catalog';
+import { pixDiscountCents } from '../../../lib/promocoes';
 import { whatsappUrl } from '../../../lib/whatsapp';
 import SizePicker from '../../../components/SizePicker';
 import FavoriteButton from '../../../components/FavoriteButton';
@@ -93,15 +94,16 @@ export default async function Produto({ params }) {
           <h1 className="titulo-produto">{p.name}</h1>
           <Price product={p} large />
           {installments > 1 && p.available && (
-            <p className="parcelas">ou em até {installments}x de {brl(Math.ceil(price / installments))} no cartão · à vista no Pix</p>
+            <p className="parcelas">{brl(price - pixDiscountCents(price))} no Pix (5% off) · ou {installments}x de {brl(Math.ceil(price / installments))} sem juros</p>
           )}
           {p.shortDescription && <p>{p.shortDescription}</p>}
 
           <SizePicker product={{ name: p.name, variants: p.variants, priceCents: p.salePriceCents ?? p.priceCents }} />
           {firstAvailable && <ShippingEstimate variantId={firstAvailable.id} />}
           <ul className="garantias">
-            <li>Enviamos para todo o Brasil pelos Correios</li>
-            <li>7 dias após receber para desistir da compra (<Link href="/ajuda#trocas">trocas e devoluções</Link>)</li>
+            <li>Frete grátis acima de R$ 499 e envio em até 24h úteis</li>
+            <li>Nota fiscal e garantia em todo pedido</li>
+            <li>Primeira troca de numeração grátis e 7 dias para desistir (<Link href="/ajuda#trocas">trocas e devoluções</Link>)</li>
             <li>Pagamento por Pix ou cartão, com ambiente seguro do Mercado Pago</li>
             <li>Dúvida sobre tamanho? <a href={whatsappUrl(`Olá, Charada! Tenho uma dúvida sobre o tamanho do ${p.name}.`)} target="_blank" rel="noopener noreferrer">Chama no WhatsApp</a></li>
           </ul>
