@@ -2,15 +2,16 @@
 -- foto ilustrativa que cada um mostra (frontend/public/modelos, escolhida pelo nome em catalog.domain.js).
 -- Busca por slug (igual em todo ambiente). O slug não muda: links já divulgados e as pastas de fotos continuam valendo.
 -- Pode rodar de novo sem efeito colateral.
---   mysql -u charada -p charada_dev < database/dml/004_ajuste_nomes_catalogo.sql
+--   Rode no SQL Editor do Supabase (cole o arquivo) ou: psql "$DATABASE_URL" -f database/dml/004_ajuste_nomes_catalogo.sql
 START TRANSACTION;
 
 -- TN clássico sai de "Tênis" e vai para a família dele; a foto é toda preta.
-UPDATE products p JOIN categories c ON c.slug = 'air-max-plus-tn'
-   SET p.category_id = c.id,
-       p.name = 'Nike Air Max Plus (TN) Black',
-       p.short_description = 'O TN clássico todo preto, com as linhas onduladas no cabedal e amortecimento Air Max.'
- WHERE p.slug = 'nike-air-max-plus-tn';
+UPDATE products p
+   SET category_id = c.id,
+       name = 'Nike Air Max Plus (TN) Black',
+       short_description = 'O TN clássico todo preto, com as linhas onduladas no cabedal e amortecimento Air Max.'
+  FROM categories c
+ WHERE c.slug = 'air-max-plus-tn' AND p.slug = 'nike-air-max-plus-tn';
 
 UPDATE products SET name = 'Nike Air Max Plus 3 (TN3) Preto/Vermelho',
        short_description = 'TN3 preto com linhas em vermelho e laranja, cabedal sem costuras.'

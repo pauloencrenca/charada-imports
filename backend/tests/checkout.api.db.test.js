@@ -6,13 +6,13 @@ import request from 'supertest';
 import { db } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
 import { createApp } from '../src/app.js';
-import { escapeLike } from '../src/utils/sql.js';
+import { escapeLike, insertSql } from '../src/utils/sql.js';
 import { providers, expireOrders } from '../src/app/checkout.app.js';
 import { cepProvider } from '../src/app/cep.app.js';
 
 await assertPoolIsTestDatabase(db);
 
-// Checkout contra o MySQL real (charada_test). Mercado Pago e Melhor Envio são trocados por versões falsas:
+// Checkout contra o Postgres de testes (charada_test). Mercado Pago e Melhor Envio são trocados por versões falsas:
 // nenhuma API externa é chamada.
 const app = createApp();
 const TAG = `zz-test-${process.pid}-${Date.now()}`;
@@ -40,8 +40,8 @@ providers.createCardPayment = async ({ order }) => fakePayment(order, 'card', ca
 providers.getPayment = async (id) => fakePayments.get(id);
 
 async function insert(table, row) {
-  const [r] = await db.query(`INSERT INTO ${table} SET ?`, [row]);
-  return r.insertId;
+  const [[r]] = await db.query(...insertSql(table, row));
+  return r.id;
 }
 const variant = async (name) => {
   const [[v]] = await db.query('SELECT stock_qty, reserved_qty FROM product_variants WHERE id = ?', [created.variants[name]]);
@@ -75,7 +75,7 @@ function webhook(paymentId, { secret = SECRET } = {}) {
 
 before(async () => {
   env.MP_WEBHOOK_SECRET = SECRET;
-  const [r] = await db.query("INSERT IGNORE INTO store_settings (setting_key, setting_value) VALUES ('origin_cep', '01001000')");
+  const [r] = await db.query("INSERT INTO store_settings (setting_key, setting_value) VALUES ('origin_cep', '01001000') ON CONFLICT DO NOTHING");
   created.originCep = r.affectedRows === 1;
   created.brands.push(await insert('brands', { name: TAG, slug: `${TAG}-marca` }));
   created.categories.push(await insert('categories', { name: TAG, slug: `${TAG}-cat` }));
@@ -104,19 +104,19 @@ after(async () => {
     );
     const ids = orders.map((o) => o.id);
     if (ids.length) {
-      await db.query('DELETE FROM order_status_history WHERE order_id IN (?)', [ids]);
-      await db.query('DELETE FROM payments WHERE order_id IN (?)', [ids]);
-      await db.query('DELETE FROM order_items WHERE order_id IN (?)', [ids]);
-      await db.query('DELETE FROM orders WHERE id IN (?)', [ids]);
+      await db.query('DELETE FROM order_status_history WHERE order_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM payments WHERE order_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM order_items WHERE order_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM orders WHERE id = ANY(?)', [ids]);
     }
     await db.query('DELETE FROM customers WHERE email = ?', [EMAIL]);
     await db.query('DELETE FROM payment_events WHERE provider_event_id LIKE ?', [`${escapeLike(TAG)}%`]);
     if (created.products.length) {
-      await db.query('DELETE FROM product_variants WHERE product_id IN (?)', [created.products]);
-      await db.query('DELETE FROM products WHERE id IN (?) AND slug LIKE ?', [created.products, `${escapeLike(TAG)}%`]);
+      await db.query('DELETE FROM product_variants WHERE product_id = ANY(?)', [created.products]);
+      await db.query('DELETE FROM products WHERE id = ANY(?) AND slug LIKE ?', [created.products, `${escapeLike(TAG)}%`]);
     }
-    await db.query('DELETE FROM categories WHERE id IN (?) AND slug LIKE ?', [created.categories, `${escapeLike(TAG)}%`]);
-    await db.query('DELETE FROM brands WHERE id IN (?) AND slug LIKE ?', [created.brands, `${escapeLike(TAG)}%`]);
+    await db.query('DELETE FROM categories WHERE id = ANY(?) AND slug LIKE ?', [created.categories, `${escapeLike(TAG)}%`]);
+    await db.query('DELETE FROM brands WHERE id = ANY(?) AND slug LIKE ?', [created.brands, `${escapeLike(TAG)}%`]);
     if (created.originCep) await db.query("DELETE FROM store_settings WHERE setting_key = 'origin_cep' AND setting_value = '01001000'");
   } finally {
     await db.end();
@@ -234,7 +234,7 @@ test('parcelas acima do limite da loja são recusadas sem reservar', async () =>
 
 test('Pix vencido e não pago: reserva liberada e pedido expirado', async () => {
   const res = await checkout(body([item('expire')]));
-  await db.query('UPDATE orders SET reservation_expires_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE code = ?', [res.body.code]);
+  await db.query("UPDATE orders SET reservation_expires_at = NOW() - INTERVAL '1 minute' WHERE code = ?", [res.body.code]);
   await expireOrders();
   assert.equal((await orderRow(res.body.code)).status, 'expired');
   assert.deepEqual(await variant('expire'), { stock_qty: 1, reserved_qty: 0 });

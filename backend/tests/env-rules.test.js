@@ -25,7 +25,7 @@ test('nexus recebe aviso específico', () => {
   assert.ok(checkConnectedDatabase('nexus').some((p) => p.includes('nexus')));
 });
 
-test('recusa MySQL remoto', () => {
+test('recusa banco remoto', () => {
   assert.ok(checkTestEnv({ ...ok, DB_HOST: 'db.exemplo.com' }).length >= 1);
 });
 

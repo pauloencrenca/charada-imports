@@ -29,7 +29,7 @@ test('deadlock é repetido e depois dá certo', async () => {
   const { log, pool } = fakePool();
   let calls = 0;
   const result = await withTransaction(pool, async () => {
-    if (++calls === 1) throw Object.assign(new Error('deadlock'), { errno: 1213 });
+    if (++calls === 1) throw Object.assign(new Error('deadlock'), { code: '40P01' });
     return 'ok';
   });
   assert.equal(result, 'ok');
@@ -39,7 +39,7 @@ test('deadlock é repetido e depois dá certo', async () => {
 test('deadlock persistente desiste após as tentativas', async () => {
   const { pool } = fakePool();
   let calls = 0;
-  await assert.rejects(withTransaction(pool, async () => { calls++; throw Object.assign(new Error('d'), { errno: 1213 }); }, { retries: 2 }));
+  await assert.rejects(withTransaction(pool, async () => { calls++; throw Object.assign(new Error('d'), { code: '40P01' }); }, { retries: 2 }));
   assert.equal(calls, 3);
 });
 

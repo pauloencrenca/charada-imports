@@ -1,6 +1,6 @@
 // Encerramento ordenado do servidor. Separado do server.js para poder ser testado com "dublês".
 //  1) para de aceitar novas conexões e deixa as requisições em andamento terminarem;
-//  2) só então libera o pool do MySQL;
+//  2) só então libera o pool do banco;
 //  3) sai com código 0 (ok) ou 1 (houve erro). Uma trava de tempo evita ficar preso para sempre.
 export function createLifecycle({ server, db, logger, exit = process.exit, timeoutMs = 10_000 }) {
   let shuttingDown = false;

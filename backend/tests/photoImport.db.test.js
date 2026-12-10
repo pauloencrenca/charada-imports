@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { db } from '../src/config/db.js';
 import { env } from '../src/config/env.js';
-import { escapeLike } from '../src/utils/sql.js';
+import { escapeLike, insertSql } from '../src/utils/sql.js';
 import { importPhotoFolders } from '../src/app/photoImport.app.js';
 
 await assertPoolIsTestDatabase(db);
@@ -23,7 +23,7 @@ const fakeUpload = async (buffer, fileName, publicId) => {
 
 before(async () => {
   Object.assign(env, { CLOUDINARY_CLOUD_NAME: 'loja', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's' });
-  const ins = async (table, row) => (await db.query(`INSERT INTO ${table} SET ?`, [row]))[0].insertId;
+  const ins = async (table, row) => (await db.query(...insertSql(table, row)))[0][0].id;
   created.admin = await ins('admin_users', { email: `${TAG}@teste.local`, password_hash: 'x' });
   created.brand = await ins('brands', { name: TAG, slug: `${TAG}-marca` });
   created.category = await ins('categories', { name: TAG, slug: `${TAG}-cat` });

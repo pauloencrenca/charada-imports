@@ -19,9 +19,9 @@ export async function loadMigrationFiles(dir = MIGRATIONS_DIR) {
   return files;
 }
 
-// Comandos que apagam ou reescrevem dados. "ON DELETE/ON UPDATE" (regras de FK e de timestamp) não contam.
+// Comandos que apagam ou reescrevem dados. "ON DELETE/ON UPDATE" (regras de FK) e gatilhos "BEFORE/AFTER ... OR UPDATE" não contam.
 // Comentários e textos entre aspas são ignorados para não acusar a palavra "DELETE" numa explicação.
-const DESTRUCTIVE = /(?<!\bON\s+)\b(DROP|TRUNCATE|DELETE|UPDATE|RENAME|REPLACE)\b/gi;
+const DESTRUCTIVE = /(?<!\b(?:ON|BEFORE|AFTER|OR)\s+)\b(DROP|TRUNCATE|DELETE|UPDATE|RENAME|REPLACE)\b/gi;
 export function destructiveCommands(sql) {
   const code = sql
     .replace(/\/\*[\s\S]*?\*\//g, ' ')

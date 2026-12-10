@@ -11,7 +11,7 @@ import { signParams } from '../src/domain/externalProxy/cloudinary.proxy.js';
 
 await assertPoolIsTestDatabase(db);
 
-// Painel administrativo contra o MySQL real (charada_test). Limpa só o que criou (ids + prefixo).
+// Painel administrativo contra o Postgres de testes (charada_test). Limpa só o que criou (ids + prefixo).
 const app = createApp();
 app.set('trust proxy', true); // permite simular IPs diferentes com X-Forwarded-For
 const TAG = `zz-admin-${process.pid}-${Date.now()}`;
@@ -30,7 +30,7 @@ const agent = () => ({
 });
 const lastAudit = async (action, entityId) => {
   const [[row]] = await db.query(
-    'SELECT * FROM audit_logs WHERE action = ? AND entity_id = ? AND admin_user_id IN (?) ORDER BY id DESC LIMIT 1',
+    'SELECT * FROM audit_logs WHERE action = ? AND entity_id = ? AND admin_user_id = ANY(?) ORDER BY id DESC LIMIT 1',
     [action, String(entityId), created.admins]
   );
   return row;
@@ -38,8 +38,8 @@ const lastAudit = async (action, entityId) => {
 
 before(async () => {
   for (const email of [EMAIL, LOCKED_EMAIL]) {
-    const [r] = await db.query('INSERT INTO admin_users (email, password_hash) VALUES (?, ?)', [email, await hashPassword(PASSWORD)]);
-    created.admins.push(r.insertId);
+    const [[r]] = await db.query('INSERT INTO admin_users (email, password_hash) VALUES (?, ?) RETURNING id', [email, await hashPassword(PASSWORD)]);
+    created.admins.push(r.id);
   }
 });
 
@@ -47,14 +47,14 @@ after(async () => {
   try {
     const ids = created.products;
     if (ids.length) {
-      await db.query('DELETE FROM product_variants WHERE product_id IN (?)', [ids]);
-      await db.query('DELETE FROM product_images WHERE product_id IN (?)', [ids]);
-      await db.query('DELETE FROM products WHERE id IN (?) AND slug LIKE ?', [ids, `${escapeLike(TAG)}%`]);
+      await db.query('DELETE FROM product_variants WHERE product_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM product_images WHERE product_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM products WHERE id = ANY(?) AND slug LIKE ?', [ids, `${escapeLike(TAG)}%`]);
     }
-    if (created.categories.length) await db.query('DELETE FROM categories WHERE id IN (?) AND slug LIKE ?', [created.categories, `${escapeLike(TAG)}%`]);
-    if (created.brands.length) await db.query('DELETE FROM brands WHERE id IN (?) AND slug LIKE ?', [created.brands, `${escapeLike(TAG)}%`]);
-    await db.query('DELETE FROM audit_logs WHERE admin_user_id IN (?)', [created.admins]);
-    await db.query('DELETE FROM admin_users WHERE id IN (?) AND email LIKE ?', [created.admins, `${escapeLike(TAG)}%`]);
+    if (created.categories.length) await db.query('DELETE FROM categories WHERE id = ANY(?) AND slug LIKE ?', [created.categories, `${escapeLike(TAG)}%`]);
+    if (created.brands.length) await db.query('DELETE FROM brands WHERE id = ANY(?) AND slug LIKE ?', [created.brands, `${escapeLike(TAG)}%`]);
+    await db.query('DELETE FROM audit_logs WHERE admin_user_id = ANY(?)', [created.admins]);
+    await db.query('DELETE FROM admin_users WHERE id = ANY(?) AND email LIKE ?', [created.admins, `${escapeLike(TAG)}%`]);
   } finally {
     await db.end();
   }

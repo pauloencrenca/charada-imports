@@ -36,7 +36,8 @@ test('destructiveCommands: as migrações atuais não têm comando destrutivo', 
 
 test('destructiveCommands: acusa DROP/TRUNCATE/DELETE e ignora ON DELETE, comentários e textos', () => {
   const sql = "-- DELETE aqui é comentário\nCREATE TABLE z (a INT, b TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'não DELETE',\n"
-    + ' FOREIGN KEY (a) REFERENCES q(id) ON DELETE CASCADE);';
+    + ' FOREIGN KEY (a) REFERENCES q(id) ON DELETE CASCADE);\n'
+    + 'CREATE TRIGGER g BEFORE INSERT OR UPDATE ON z FOR EACH ROW EXECUTE FUNCTION f();';
   assert.deepEqual(destructiveCommands(sql), []);
   assert.deepEqual(destructiveCommands('ALTER TABLE x DROP COLUMN y; truncate t; DELETE FROM w;'), ['DROP', 'TRUNCATE', 'DELETE']);
 });

@@ -34,8 +34,9 @@ test('porta já em uso: sai com código 1 e mensagem clara', { timeout: 20_000 }
   }
 });
 
-test('senha do MySQL errada: sai com código 1 e mensagem clara', { timeout: 20_000 }, async () => {
-  const { code, stderr } = await runServer({ PORT: '0', DB_PASSWORD: 'senha-errada-para-teste' });
+test('banco fora do ar: sai com código 1 e mensagem clara', { timeout: 20_000 }, async () => {
+  // porta 1: ninguém atende (o banco de testes em memória aceita qualquer senha, então não dá para testar senha errada)
+  const { code, stderr } = await runServer({ PORT: '0', DB_PORT: '1' });
   assert.equal(code, 1);
-  assert.match(stderr, /conectar ao MySQL/);
+  assert.match(stderr, /conectar ao banco/);
 });

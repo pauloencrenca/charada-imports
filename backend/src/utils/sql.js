@@ -1,9 +1,23 @@
-// Pequenos auxiliares de SQL.
+// Pequenos auxiliares de SQL (Postgres).
 
-// Escapa % _ \ para uso em LIKE ... ESCAPE '\\' (a busca do cliente nunca vira curinga).
+// Escapa % _ \ para uso em LIKE/ILIKE (no Postgres a barra invertida já é o escape padrão):
+// a busca do cliente nunca vira curinga.
 export function escapeLike(value) {
   return String(value).replace(/[\\%_]/g, '\\$&');
 }
 
-export const isDuplicateKeyError = (err) => err?.errno === 1062 || err?.code === 'ER_DUP_ENTRY';
-export const isDeadlockError = (err) => err?.errno === 1213 || err?.code === 'ER_LOCK_DEADLOCK';
+// { coluna: valor } -> "INSERT INTO t (a, b) VALUES (?, ?) RETURNING id" e a lista de valores.
+// Os nomes das colunas vêm sempre do código, nunca do usuário.
+export function insertSql(table, row) {
+  const cols = Object.keys(row);
+  return [`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')}) RETURNING id`, Object.values(row)];
+}
+
+// { coluna: valor } -> "a = ?, b = ?" (para UPDATE ... SET). Os valores vão como parâmetros.
+export const setSql = (row) => Object.keys(row).map((k) => `${k} = ?`).join(', ');
+
+// Códigos de erro do Postgres (SQLSTATE).
+export const isDuplicateKeyError = (err) => err?.code === '23505';
+export const isForeignKeyError = (err) => err?.code === '23503';
+export const isDeadlockError = (err) => err?.code === '40P01' || err?.code === '40001';
+export const isMissingTableError = (err) => err?.code === '42P01';

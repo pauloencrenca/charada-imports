@@ -10,32 +10,31 @@
     "dev": "node --env-file=.env.development --watch src/server.js",
     "start": "node src/server.js",
     "migrate": "node --env-file=.env.development scripts/migrate.js --expect=development",
-    "migrate:test": "node --env-file=.env.test scripts/migrate.js --expect=test",
     "migrate:prod": "node scripts/migrate.js --expect=production",
     "backup": "node --env-file=.env.development scripts/backup.js",
     "backup:prod": "node scripts/backup.js",
     "db:check": "node --env-file=.env.development scripts/db-check.js",
     "db:check:prod": "node scripts/db-check.js",
     "db:procedures": "node --env-file=.env.development scripts/procedures.js --expect=development",
-    "db:procedures:test": "node --env-file=.env.test scripts/procedures.js --expect=test",
     "admin:create": "node --env-file=.env.development scripts/create-admin.js --expect=development",
     "admin:create:prod": "node scripts/create-admin.js --expect=production",
     "photos:import": "node --env-file=.env.development scripts/import-photos.js --expect=development",
     "photos:import:prod": "node scripts/import-photos.js --expect=production",
     "seed:demo": "node --env-file=.env.development scripts/seed-demo.js --expect=development",
-    "pretest": "npm run migrate:test",
-    "test": "node --env-file=.env.test --test --test-concurrency=1"
+    "test": "node --env-file=.env.test scripts/banco-de-testes.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.0.0",
-    "mysql2": "^3.14.0",
+    "pg": "8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
     "pino-pretty": "^13.0.0",
     "supertest": "^7.0.0"
   }

@@ -3,10 +3,10 @@
 // Ele usa "top-level await": o arquivo de teste só começa a ser executado DEPOIS que as verificações
 // abaixo terminam. Se qualquer uma falhar, o erro interrompe o carregamento do arquivo: nenhum teste
 // roda e nada é gravado no banco.
-//   1) variáveis: APP_ENV=test, DB_NAME exatamente "charada_test", MySQL local, nunca "nexus";
-//   2) conexão real: abre uma conexão própria (somente leitura de fato) e confere SELECT DATABASE().
-import mysql from 'mysql2/promise';
+//   1) variáveis: APP_ENV=test, DB_NAME exatamente "charada_test", banco local, nunca "nexus";
+//   2) conexão real: abre uma conexão própria (somente leitura de fato) e confere SELECT current_database().
 import { env } from '../../src/config/env.js';
+import { connectDb } from '../../src/config/db.js';
 import { TEST_DATABASE, checkTestEnv, checkConnectedDatabase } from './env-rules.js';
 
 const refuse = (problems) =>
@@ -18,10 +18,10 @@ if (envProblems.length > 0) throw refuse(envProblems);
 let actual;
 let conn;
 try {
-  conn = await mysql.createConnection({
+  conn = await connectDb({
     host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: TEST_DATABASE,
   });
-  const [[row]] = await conn.query('SELECT DATABASE() AS name');
+  const [[row]] = await conn.query('SELECT current_database() AS name');
   actual = row?.name;
 } catch (err) {
   throw refuse([`não foi possível confirmar a conexão com "${TEST_DATABASE}" (${err.code ?? err.message})`]);
@@ -36,7 +36,7 @@ if (connectionProblems.length > 0) throw refuse(connectionProblems);
 export async function assertPoolIsTestDatabase(pool) {
   let name;
   try {
-    const [[row]] = await pool.query('SELECT DATABASE() AS name');
+    const [[row]] = await pool.query('SELECT current_database() AS name');
     name = row?.name;
   } catch (err) {
     await pool.end().catch(() => {});

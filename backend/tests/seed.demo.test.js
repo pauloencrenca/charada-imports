@@ -1,4 +1,4 @@
-// Testes do seed de demonstração. NÃO tocam no MySQL: usam um dublê de conexão em memória
+// Testes do seed de demonstração. NÃO tocam no banco: usam um dublê de conexão em memória
 // e, nos testes do script, só cenários em que a trava recusa ANTES de conectar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,9 +26,9 @@ function fakeDb({ database = 'charada_dev', tables: initial = {}, lockFree = tru
     end: async () => { conn.ended = true; },
     query: async (sql, params = []) => {
       log.push(sql);
-      if (sql === 'SELECT DATABASE() AS name') return [[{ name: database }]];
-      if (sql === 'SELECT GET_LOCK(?, 10) AS got') return [[{ got: lockFree ? 1 : 0 }]];
-      if (sql === 'SELECT RELEASE_LOCK(?)') return [[{}]];
+      if (sql === 'SELECT current_database() AS name') return [[{ name: database }]];
+      if (sql === 'SELECT pg_try_advisory_lock(hashtext(?)) AS got') return [[{ got: lockFree }]];
+      if (sql === 'SELECT pg_advisory_unlock(hashtext(?))') return [[{}]];
       let m = sql.match(/^SELECT id, is_demo FROM (\w+) WHERE/);
       if (m) {
         const match = {
@@ -42,17 +42,18 @@ function fakeDb({ database = 'charada_dev', tables: initial = {}, lockFree = tru
       if (sql.startsWith('SELECT size FROM product_variants')) {
         return [tables.product_variants.filter((v) => v.product_id === params[0]).map((v) => ({ size: v.size.toFixed(1) }))];
       }
-      m = sql.replace(/\s+/g, ' ').match(/^INSERT INTO (\w+) \(([^)]+)\) VALUES \(([^)]+)\)$/);
+      const returning = / RETURNING id$/.test(sql);
+      m = sql.replace(/\s+/g, ' ').replace(/ RETURNING id$/, '').match(/^INSERT INTO (\w+) \(([^)]+)\) VALUES \(([^)]+)\)$/);
       if (m) {
         const cols = m[2].split(',').map((s) => s.trim());
         const args = [...params];
         const values = m[3].split(',').map((s) => s.trim()).map((v) => (v === '?' ? args.shift() : v === '1' ? 1 : v.replace(/'/g, '')));
         const row = { id: ++nextId, ...Object.fromEntries(cols.map((c, i) => [c, values[i]])) };
         if (m[1] === 'product_variants' && tables.product_variants.some((v) => v.sku === row.sku)) {
-          throw Object.assign(new Error(`Duplicate entry '${row.sku}'`), { code: 'ER_DUP_ENTRY', errno: 1062 });
+          throw Object.assign(new Error(`Duplicate entry '${row.sku}'`), { code: '23505' });
         }
         tables[m[1]].push(row);
-        return [{ insertId: row.id }];
+        return returning ? [[{ id: row.id }]] : [[]];
       }
       throw new Error(`consulta inesperada no seed: ${sql}`);
     },
@@ -151,31 +152,31 @@ test('produto REAL com slug de demonstração: aborta e desfaz marcas/categorias
 test('SKU já usado por variante real: erro de duplicidade e ROLLBACK completo', async () => {
   const sku = DEMO_PRODUCTS[0].variants[0].sku;
   const conn = fakeDb({ tables: { product_variants: [{ id: 1, product_id: 1, size: 40, sku }] } });
-  await assert.rejects(seedDemo(conn), (e) => e.code === 'ER_DUP_ENTRY');
+  await assert.rejects(seedDemo(conn), (e) => e.code === '23505');
   assert.deepEqual(countRows(conn), { brands: 0, categories: 0, products: 0, product_variants: 1, home_banners: 0 });
 });
 
 test('outro seed em andamento (lock ocupado): recusa sem gravar nem abrir transação', async () => {
   const conn = fakeDb({ lockFree: false });
   await assert.rejects(seedDemo(conn), /em andamento/);
-  assert.deepEqual(conn.log, ['SELECT GET_LOCK(?, 10) AS got']);
+  assert.deepEqual(conn.log, ['SELECT pg_try_advisory_lock(hashtext(?)) AS got']);
 });
 
 test('o lock é liberado ao terminar, com sucesso ou com erro', async () => {
   const ok = fakeDb();
   await seedDemo(ok);
-  assert.equal(ok.log.at(-1), 'SELECT RELEASE_LOCK(?)');
+  assert.equal(ok.log.at(-1), 'SELECT pg_advisory_unlock(hashtext(?))');
   const fail = fakeDb({ tables: { brands: [{ id: 1, name: 'x', slug: DEMO_BRANDS[0].slug, is_demo: 0 }] } });
   await assert.rejects(seedDemo(fail), /REAL/);
-  assert.equal(fail.log.at(-1), 'SELECT RELEASE_LOCK(?)');
+  assert.equal(fail.log.at(-1), 'SELECT pg_advisory_unlock(hashtext(?))');
 });
 
 // ---------- runDemoSeed: sempre pela trava ----------
-test('runDemoSeed: caminho feliz confere SELECT DATABASE() antes de gravar e fecha a conexão', async () => {
+test('runDemoSeed: caminho feliz confere SELECT current_database() antes de gravar e fecha a conexão', async () => {
   const conn = fakeDb();
   const created = await runDemoSeed({ env: okEnv, argv: okArgv, connect: async () => conn });
   assert.equal(created.products, DEMO_PRODUCTS.length);
-  assert.equal(conn.log[0], 'SELECT DATABASE() AS name');
+  assert.equal(conn.log[0], 'SELECT current_database() AS name');
   assert.equal(conn.ended, true);
 });
 
@@ -185,7 +186,7 @@ const refusals = [
   ['banco nexus', { ...okEnv, DB_NAME: 'nexus' }, ['--expect=development', '--confirm=nexus'], /protegido/],
   ['banco sem _dev', { ...okEnv, DB_NAME: 'charada' }, ['--expect=development', '--confirm=charada'], /_dev/],
   ['banco de teste', { ...okEnv, DB_NAME: 'charada_test' }, ['--expect=development', '--confirm=charada_test'], /_dev/],
-  ['MySQL remoto', { ...okEnv, DB_HOST: 'db.exemplo.com' }, okArgv, /local/],
+  ['banco remoto', { ...okEnv, DB_HOST: 'db.exemplo.com' }, okArgv, /local/],
   ['sem --confirm', okEnv, ['--expect=development'], /--confirm/],
   ['--confirm de outro banco', okEnv, ['--expect=development', '--confirm=outro_dev'], /--confirm/],
   ['sem --expect', okEnv, ['--confirm=charada_dev'], /--expect/],
@@ -199,10 +200,10 @@ for (const [name, env, argv, msg] of refusals) {
 }
 
 for (const actual of ['nexus', 'charada_test', 'outro_dev', null]) {
-  test(`runDemoSeed recusa quando SELECT DATABASE() responde ${actual}: nenhuma escrita`, async () => {
+  test(`runDemoSeed recusa quando SELECT current_database() responde ${actual}: nenhuma escrita`, async () => {
     const conn = fakeDb({ database: actual });
     await assert.rejects(runDemoSeed({ env: okEnv, argv: okArgv, connect: async () => conn }), /banco conectado/);
-    assert.deepEqual(conn.log, ['SELECT DATABASE() AS name']);
+    assert.deepEqual(conn.log, ['SELECT current_database() AS name']);
     assert.equal(conn.ended, true);
   });
 }

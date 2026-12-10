@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { db } from '../src/config/db.js';
 import { createApp } from '../src/app.js';
-import { escapeLike } from '../src/utils/sql.js';
+import { escapeLike, insertSql } from '../src/utils/sql.js';
 import { listProducts, listBanners, listBrands } from '../src/app/catalog.app.js';
 
 // Confere o banco do pool ANTES de qualquer escrita. Se falhar, o arquivo não executa nenhum teste.
 await assertPoolIsTestDatabase(db);
 
-// API pública do catálogo contra o MySQL real (charada_test). Todas as consultas de listagem
+// API pública do catálogo contra o Postgres de testes (charada_test). Todas as consultas de listagem
 // filtram pela categoria criada aqui, então outros dados do banco não interferem.
 const app = createApp();
 const TAG = `zz-test-${process.pid}-${Date.now()}`;
@@ -20,8 +20,8 @@ const past = new Date(Date.now() - 86_400_000);
 const future = new Date(Date.now() + 86_400_000);
 
 async function insert(table, row) {
-  const [r] = await db.query(`INSERT INTO ${table} SET ?`, [row]);
-  return r.insertId;
+  const [[r]] = await db.query(...insertSql(table, row));
+  return r.id;
 }
 async function product(suffix, extra = {}) {
   const id = await insert('products', {
@@ -79,15 +79,15 @@ before(async () => {
 after(async () => {
   // Limpa SOMENTE o que ESTE teste criou: por id E pelo prefixo único. Filhos antes dos pais.
   try {
-    if (created.banners.length) await db.query('DELETE FROM home_banners WHERE id IN (?) AND title LIKE ?', [created.banners, `${escapeLike(TAG)}%`]);
+    if (created.banners.length) await db.query('DELETE FROM home_banners WHERE id = ANY(?) AND title LIKE ?', [created.banners, `${escapeLike(TAG)}%`]);
     const ids = created.products;
     if (ids.length > 0) {
-      await db.query('DELETE FROM product_variants WHERE product_id IN (?)', [ids]);
-      await db.query('DELETE FROM product_images WHERE product_id IN (?)', [ids]);
-      await db.query('DELETE FROM products WHERE id IN (?) AND slug LIKE ?', [ids, `${escapeLike(TAG)}%`]);
+      await db.query('DELETE FROM product_variants WHERE product_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM product_images WHERE product_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM products WHERE id = ANY(?) AND slug LIKE ?', [ids, `${escapeLike(TAG)}%`]);
     }
-    if (created.categories.length) await db.query('DELETE FROM categories WHERE id IN (?) AND slug LIKE ?', [created.categories, `${escapeLike(TAG)}%`]);
-    if (created.brands.length) await db.query('DELETE FROM brands WHERE id IN (?) AND slug LIKE ?', [created.brands, `${escapeLike(TAG)}%`]);
+    if (created.categories.length) await db.query('DELETE FROM categories WHERE id = ANY(?) AND slug LIKE ?', [created.categories, `${escapeLike(TAG)}%`]);
+    if (created.brands.length) await db.query('DELETE FROM brands WHERE id = ANY(?) AND slug LIKE ?', [created.brands, `${escapeLike(TAG)}%`]);
   } finally {
     await db.end();
   }
