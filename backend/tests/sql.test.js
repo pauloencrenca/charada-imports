@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { escapeLike, insertSql, setSql, isDuplicateKeyError, isDeadlockError } from '../src/utils/sql.js';
+import { escapeLike, searchPattern, searchSql, insertSql, setSql, isDuplicateKeyError, isDeadlockError } from '../src/utils/sql.js';
 import { toPgPlaceholders } from '../src/config/db.js';
 
 test('escapeLike neutraliza curingas do LIKE', () => {
   assert.equal(escapeLike('100%_off'), '100\\%\\_off');
   assert.equal(escapeLike('a\\b'), 'a\\\\b');
   assert.equal(escapeLike('normal'), 'normal');
+});
+
+test('searchPattern tira acentos e neutraliza curingas; searchSql compara sem acento', () => {
+  assert.equal(searchPattern('Tênis Ação 50%'), '%Tenis Acao 50\\%%');
+  assert.match(searchSql('p.name'), /^translate\(p\.name, '[^']+', '[^']+'\) ILIKE \?$/);
 });
 
 test('detecção de erros do Postgres', () => {

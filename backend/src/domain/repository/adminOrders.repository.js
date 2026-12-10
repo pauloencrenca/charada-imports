@@ -1,14 +1,14 @@
 // Acesso ao banco dos pedidos para o painel (dados completos: cliente, endereço, pagamentos e histórico).
 import { db } from '../../config/db.js';
-import { escapeLike } from '../../utils/sql.js';
+import { searchSql, searchPattern } from '../../utils/sql.js';
 
 export async function findAdminOrders({ status, q, page, pageSize }) {
   const where = [];
   const params = [];
   if (status) { where.push('o.status = ?'); params.push(status); }
   if (q) {
-    const like = `%${escapeLike(q)}%`;
-    where.push('(o.code ILIKE ? OR c.name ILIKE ? OR c.email ILIKE ? OR o.recipient_name ILIKE ?)');
+    const like = searchPattern(q);
+    where.push(`(${['o.code', 'c.name', 'c.email', 'o.recipient_name'].map(searchSql).join(' OR ')})`);
     params.push(like, like, like, like);
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';

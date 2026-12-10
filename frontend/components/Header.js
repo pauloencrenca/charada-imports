@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getBrands, getCategories } from '../lib/catalog';
+import { getCategories } from '../lib/catalog';
 import Logo from './Logo';
 import InstagramLink from './InstagramLink';
 import CartButton from './CartButton';
@@ -10,21 +10,21 @@ import Ticker from './Ticker';
 
 export default async function Header() {
   // API fora do ar não derruba o site inteiro
-  const [categories, brands] = await Promise.all([getCategories().catch(() => []), getBrands().catch(() => [])]);
+  const categories = await getCategories().catch(() => []);
+  // Menu curto: as linhas principais (TN, Vomero, Shox) quando existem; o resto fica na home e no rodapé.
+  const destaque = [/^air max plus tn$/i, /vomero/i, /shox/i].map((re) => categories.find((c) => re.test(c.name))).filter(Boolean);
   return (
     <header className="topo">
       <Ticker items={['Fonte dos Tênis', 'Envio para todo o Brasil pelos Correios', 'Pix ou cartão', 'Pagamento pelo Mercado Pago', 'Atendimento no WhatsApp']} />
       <div className="topo-linha conteudo">
         <Logo />
         <MenuRolagem>
-            <li><Link href="/produtos">Todos</Link></li>
-            {brands.map((b) => (
-              <li key={`marca-${b.slug}`}><Link href={`/marca/${b.slug}`} className="menu-marca">{b.name}</Link></li>
-            ))}
-            {categories.map((c) => (
+            <li><Link href="/produtos">Novidades</Link></li>
+            {destaque.map((c) => (
               <li key={c.slug}><Link href={`/categoria/${c.slug}`}>{c.name}</Link></li>
             ))}
-            <li><Link href="/produtos?ordem=menor-preco" className="menu-oferta">Menor preço</Link></li>
+            <li><Link href="/produtos?ordem=menor-preco" className="menu-oferta">Ofertas</Link></li>
+            <li><Link href="/ajuda">Ajuda</Link></li>
         </MenuRolagem>
         <form action="/busca" role="search" className="busca">
           <label htmlFor="q" className="sr-only">Buscar produtos</label>
