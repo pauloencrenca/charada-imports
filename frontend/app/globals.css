@@ -723,7 +723,7 @@ body {
   background:
     radial-gradient(60rem 40rem at 85% -10%, rgb(157 77 255 / 0.14), transparent 70%),
     radial-gradient(50rem 36rem at -10% 40%, rgb(212 255 0 / 0.05), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Ctext x='20' y='60' font-family='Arial' font-weight='700' font-size='42' fill='%239D4DFF' fill-opacity='0.05'%3E%3F%3C/text%3E%3Ctext x='100' y='140' font-family='Arial' font-weight='700' font-size='30' fill='%23D4FF00' fill-opacity='0.035' transform='rotate(14 110 130)'%3E%3F%3C/text%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Ctext x='20' y='60' font-family='Arial' font-weight='700' font-size='42' fill='%239D4DFF' fill-opacity='0.14'%3E%3F%3C/text%3E%3Ctext x='100' y='140' font-family='Arial' font-weight='700' font-size='30' fill='%23D4FF00' fill-opacity='0.09' transform='rotate(14 110 130)'%3E%3F%3C/text%3E%3C/svg%3E"),
     var(--papel);
   background-attachment: fixed;
 }
