@@ -25,6 +25,7 @@ export default function Ajuda() {
         <a href="#envio">Envio e prazo</a>
         <a href="#pagamento">Pagamento</a>
         <a href="#trocas">Trocas e devoluções</a>
+        <a href="#garantia">Nota fiscal e garantia</a>
         <a href="#medidas">Tabela de medidas</a>
         <a href="#contato">Atendimento</a>
       </nav>
@@ -36,20 +37,26 @@ export default function Ajuda() {
 
       <section id="envio" className="secao ajuda-texto">
         <h2 className="titulo-secao">Envio e prazo</h2>
-        <p>Enviamos para todo o Brasil pelos Correios. O valor e o prazo do frete aparecem na página do produto (em “Calcular frete e prazo”) e de novo na finalização da compra, já para o seu CEP.</p>
+        <p>Postamos em até 24h úteis depois da confirmação do pagamento, pelos Correios, para todo o Brasil. Com R$ 499 ou mais em produtos, a opção de frete mais barata sai grátis.</p>
+        <p>O valor e o prazo do frete aparecem na página do produto (em “Calcular frete e prazo”) e de novo na finalização da compra, já para o seu CEP.</p>
         <p>O prazo conta em dias úteis a partir da confirmação do pagamento. Depois do pagamento, você acompanha o pedido pelo link que aparece ao finalizar a compra.</p>
       </section>
 
       <section id="pagamento" className="secao ajuda-texto">
         <h2 className="titulo-secao">Pagamento</h2>
-        <p>Aceitamos Pix e cartão de crédito, processados pelo Mercado Pago. Os dados do cartão vão direto para o Mercado Pago e nunca passam pela loja.</p>
+        <p>No Pix você ganha 5% de desconto sobre os produtos. No cartão de crédito, parcele em até 3x sem juros. Os dois são processados pelo Mercado Pago. Os dados do cartão vão direto para o Mercado Pago e nunca passam pela loja.</p>
         <p>No Pix, o pedido fica reservado enquanto o código estiver válido. No cartão, o número de parcelas aparece na finalização da compra.</p>
       </section>
 
       <section id="trocas" className="secao ajuda-texto">
         <h2 className="titulo-secao">Trocas e devoluções</h2>
         <p>Pelo Código de Defesa do Consumidor (art. 49), você pode desistir da compra em até 7 dias corridos depois de receber o produto, e o valor pago é devolvido.</p>
-        <p>O tênis precisa voltar sem uso, na caixa original. Para trocar de tamanho ou devolver, chame no {whats} com o código do pedido que a gente explica o envio.</p>
+        <p>A primeira troca de numeração é grátis: a gente paga o envio de volta e o do novo par. O tênis precisa voltar sem uso, na caixa original. Para trocar de tamanho ou devolver, chame no {whats} com o código do pedido que a gente explica o envio.</p>
+      </section>
+
+      <section id="garantia" className="secao ajuda-texto">
+        <h2 className="titulo-secao">Nota fiscal e garantia</h2>
+        <p>Todo pedido sai com nota fiscal e garantia contra defeito de fabricação. Se notar algum problema, chame no {whats} com o código do pedido e fotos do defeito.</p>
       </section>
 
       <section id="medidas" className="secao ajuda-texto">

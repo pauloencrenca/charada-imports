@@ -156,7 +156,8 @@ test('checkout Pix: reserva o estoque, calcula total com frete e devolve o QR co
   assert.equal(res.body.status, 'pending_payment');
   assert.equal(res.body.subtotalCents, 15000);
   assert.equal(res.body.shippingCents, 2000);
-  assert.equal(res.body.totalCents, 17000);
+  assert.equal(res.body.discountCents, 750); // 5% no Pix, sobre os produtos
+  assert.equal(res.body.totalCents, 16250);
   assert.equal(res.body.payment.pix.qrCode, '00020126-copia-e-cola');
   assert.deepEqual(await variant('pix'), { stock_qty: 1, reserved_qty: 1 });
   assert.equal(res.body.cpf, undefined); // consulta pública sem dados pessoais
@@ -167,7 +168,7 @@ test('checkout Pix: reserva o estoque, calcula total com frete e devolve o QR co
   // Voltar à página do pedido (como depois do "sucesso") não muda nada: só o aviso do Mercado Pago marca pago.
   const back = await request(app).get(`/api/orders/${res.body.code}`);
   assert.equal(back.body.status, 'pending_payment');
-  assert.equal((await orderRow(res.body.code)).discount_cents, 0);
+  assert.equal((await orderRow(res.body.code)).discount_cents, 750); // o do servidor, não os 99999 enviados
 
   // Reservado: outro cliente não consegue comprar o mesmo par
   const other = await checkout(body([item('pix')]));

@@ -15,7 +15,7 @@ export default async function Header() {
   const destaque = [/^air max plus tn$/i, /vomero/i, /shox/i].map((re) => categories.find((c) => re.test(c.name))).filter(Boolean);
   return (
     <header className="topo">
-      <Ticker items={['Fonte dos Tênis', 'Envio para todo o Brasil pelos Correios', 'Pix ou cartão', 'Pagamento pelo Mercado Pago', 'Atendimento no WhatsApp']} />
+      <Ticker items={['Fonte dos Tênis', 'Frete grátis acima de R$ 499', '5% off no Pix', '3x sem juros', 'Envio em até 24h', 'Primeira troca grátis', 'Nota fiscal e garantia']} />
       <div className="topo-linha conteudo">
         <Logo />
         <MenuRolagem>

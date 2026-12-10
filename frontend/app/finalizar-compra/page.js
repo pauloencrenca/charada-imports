@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { readCart, writeCart, shopApi, toItems, sizeLabel, brl } from '../../lib/shop';
+import { PIX_DISCOUNT_PERCENT, pixDiscountCents } from '../../lib/promocoes';
 import { validarCompra, mascaraCep, mascaraDocumento, mascaraCelular, mascaraNumero } from '../../lib/validacao';
 
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
@@ -107,7 +108,8 @@ export default function FinalizarCompra() {
   }, [cep, cart]);
 
   const freight = shipping.options.find((o) => o.id === shippingId);
-  const totalCents = quote && freight ? quote.subtotalCents + freight.priceCents : null;
+  const totalCents = quote && freight ? quote.subtotalCents + freight.priceCents : null; // cartão: sem desconto
+  const pixDiscount = method === 'pix' && quote ? pixDiscountCents(quote.subtotalCents) : 0;
   const publicKey = config?.mercadoPagoPublicKey;
   const maxInstallments = config?.maxInstallments ?? 1;
 
@@ -239,7 +241,7 @@ export default function FinalizarCompra() {
               <label key={o.id} className="envio">
                 <input type="radio" name="frete" required value={o.id} checked={shippingId === o.id} onChange={() => setShippingId(o.id)} />
                 <span>{[o.carrier, o.service].filter(Boolean).join(' ')}{o.days ? ` · até ${o.days} dias úteis` : ''}</span>
-                <strong className="preco">{brl(o.priceCents)}</strong>
+                <strong className="preco">{o.priceCents === 0 ? 'Grátis' : brl(o.priceCents)}</strong>
               </label>
             ))}
           </fieldset>
@@ -272,7 +274,7 @@ export default function FinalizarCompra() {
       <section className="etapa" aria-labelledby="e4">
         <h2 id="e4"><span className="etapa-num">4</span>Pagamento</h2>
         <div className="metodos" role="group" aria-label="Forma de pagamento">
-          <button type="button" className="metodo" aria-pressed={method === 'pix'} onClick={() => setMethod('pix')}>Pix</button>
+          <button type="button" className="metodo" aria-pressed={method === 'pix'} onClick={() => setMethod('pix')}>Pix ({PIX_DISCOUNT_PERCENT}% off)</button>
           <button type="button" className="metodo" aria-pressed={method === 'card'} onClick={() => setMethod('card')} disabled={cardUnavailable}>Cartão de crédito</button>
         </div>
         {cardUnavailable && <p className="muted">Pagamento com cartão ainda não configurado na loja (falta a chave pública do Mercado Pago, <code>MP_PUBLIC_KEY</code>). Use o Pix.</p>}
@@ -299,8 +301,9 @@ export default function FinalizarCompra() {
       <section className="etapa" aria-labelledby="e5">
         <h2 id="e5"><span className="etapa-num">5</span>Revisão</h2>
         <div className="resumo-linha"><span>Subtotal</span><span className="preco">{quote ? brl(quote.subtotalCents) : '…'}</span></div>
-        <div className="resumo-linha"><span>Frete{freight ? ` (${[freight.carrier, freight.service].filter(Boolean).join(' ')})` : ''}</span><span className="preco">{freight ? brl(freight.priceCents) : 'a calcular'}</span></div>
-        <div className="resumo-linha resumo-total"><strong>Total</strong><strong className="preco">{totalCents ? brl(totalCents) : '—'}</strong></div>
+        <div className="resumo-linha"><span>Frete{freight ? ` (${[freight.carrier, freight.service].filter(Boolean).join(' ')})` : ''}</span><span className="preco">{freight ? (freight.priceCents === 0 ? 'Grátis' : brl(freight.priceCents)) : 'a calcular'}</span></div>
+        {pixDiscount > 0 && <div className="resumo-linha"><span>Desconto Pix ({PIX_DISCOUNT_PERCENT}%)</span><span className="preco">−{brl(pixDiscount)}</span></div>}
+        <div className="resumo-linha resumo-total"><strong>Total</strong><strong className="preco">{totalCents ? brl(totalCents - pixDiscount) : '—'}</strong></div>
         <p className="muted resumo-nota">O valor final é conferido pela loja ao enviar o pedido.</p>
         {error && <p className="erro" role="alert">{error}</p>}
         <button type="submit" form="form-dados" className="botao botao-sinal botao-largo" disabled={blocked} aria-busy={sending}>
