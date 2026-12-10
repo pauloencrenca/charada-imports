@@ -764,3 +764,19 @@ body {
 .passos li:hover { border-color: var(--enigma); }
 .rodape { background: linear-gradient(180deg, transparent, rgb(157 77 255 / 0.06)); }
 @media (prefers-reduced-motion: reduce) { .palco-sigla { animation: none; } }
+
+/* ---------- Legibilidade e uso no celular (sobre a paleta lime/roxo) ---------- */
+/* Botão desligado fica cinza (e não lime apagado), para não parecer um botão quebrado. */
+.botao:disabled, .botao:disabled:hover { opacity: 1; background: var(--borda); color: var(--suave); box-shadow: none; }
+/* Preço "por" em destaque quando há preço "de". */
+.preco-antigo + strong { color: var(--oferta-texto); }
+/* Tamanho esgotado: legível (4,6:1 sobre o preto), mas claramente inativo. */
+.tamanhos li.indisponivel, .tamanho.indisponivel span:first-of-type { color: #7A7A7A; }
+@media (max-width: 519px) {
+  /* Tamanhos em grade de botões iguais (cabem 6 por linha), em vez de 5 + 1 sobrando. */
+  .tamanhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
+  .tamanhos li, .tamanho span:first-of-type { min-width: 0; }
+  /* Botões da abertura em largura total: alvo de toque maior. */
+  .abertura-acoes { width: 100%; }
+  .abertura-acoes .botao { flex: 1 1 100%; }
+}
