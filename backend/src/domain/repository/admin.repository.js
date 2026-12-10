@@ -1,7 +1,7 @@
 // Acesso ao banco do painel (marcas, categorias, produtos, tamanhos e fotos). Só SQL: regras em app/admin.app.js.
 // `conn` é a conexão da transação; as consultas soltas usam o pool `db`.
 import { db } from '../../config/db.js';
-import { escapeLike, insertSql, setSql } from '../../utils/sql.js';
+import { searchSql, searchPattern, insertSql, setSql } from '../../utils/sql.js';
 
 // Tabelas fixas do código (nunca texto do usuário).
 const LOOKUP_TABLES = { brand: 'brands', category: 'categories' };
@@ -25,7 +25,7 @@ export async function insertLookup(conn, kind, name, slug) {
 export async function findAdminProducts({ q, page, pageSize }) {
   const where = ['p.deleted_at IS NULL'];
   const params = [];
-  if (q) { where.push('(p.name ILIKE ? OR p.slug ILIKE ?)'); params.push(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`); }
+  if (q) { where.push(`(${searchSql('p.name')} OR ${searchSql('p.slug')})`); params.push(searchPattern(q), searchPattern(q)); }
   const whereSql = `WHERE ${where.join(' AND ')}`;
   const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM products p ${whereSql}`, params);
   const [rows] = await db.query(

@@ -62,7 +62,7 @@ before(async () => {
   created.brands.push(await insert('brands', { name: `${TAG} marca off`, slug: `${TAG}-marca-off`, active: 0, is_demo: 0 }));
   created.brands.push(await insert('brands', { name: `${TAG} marca vazia`, slug: `${TAG}-marca-vazia`, is_demo: 0 }));
   created.brands.push(await insert('brands', { name: `${TAG} marca demo`, slug: `${TAG}-marca-demo`, is_demo: 1 }));
-  created.categories.push(await insert('categories', { name: `${TAG} familia2`, slug: `${TAG}-familia2`, is_demo: 0 }));
+  created.categories.push(await insert('categories', { name: `${TAG} Família2`, slug: `${TAG}-familia2`, is_demo: 0 }));
   await product('m2', { brand_id: created.brands[1], category_id: created.categories[3] });
   await product('m-off', { brand_id: created.brands[2], category_id: created.categories[3] });
   await product('m-demo', { brand_id: created.brands[4], category_id: created.categories[3] });
@@ -131,7 +131,8 @@ test('filtros: tamanho disponível, preço vigente, marca, busca e destaque', as
   assert.deepEqual(names(await list(`&q=${encodeURIComponent(`${TAG} c`)}`)), ['c']);
   assert.equal((await list('&q=%25%25')).body.total, 0); // "%%" não vira curinga
   assert.equal((await request(app).get(`/api/catalog/products?q=${encodeURIComponent(`${TAG} vazia`)}`)).body.total, 0); // família sem produto
-  assert.equal((await request(app).get(`/api/catalog/products?marca=${TAG}-marca2&q=${encodeURIComponent(`${TAG} familia2`)}`)).body.total, 1); // busca pela família
+  assert.equal((await request(app).get(`/api/catalog/products?marca=${TAG}-marca2&q=${encodeURIComponent(`${TAG} familia2`)}`)).body.total, 1); // busca pela família, sem acento e em minúsculas
+  assert.equal((await request(app).get(`/api/catalog/products?marca=${TAG}-marca2&q=${encodeURIComponent(`${TAG} FAMÍLIA2`)}`)).body.total, 1);
   assert.equal((await list('&destaque=1')).body.total, 0);
 });
 

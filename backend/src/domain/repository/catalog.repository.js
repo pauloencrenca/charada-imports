@@ -2,7 +2,7 @@
 // Visível = produto 'active', não excluído, com marca e categoria ativas.
 // includeDemo = false (produção) esconde tudo que tem is_demo = 1.
 import { db } from '../../config/db.js';
-import { escapeLike } from '../../utils/sql.js';
+import { searchSql, searchPattern } from '../../utils/sql.js';
 
 // Promoção vale só dentro das datas (NULL = sem limite). Datas gravadas em UTC.
 const SALE_ACTIVE = `p.promo_price_cents IS NOT NULL
@@ -54,8 +54,8 @@ export async function findProducts(filters, { includeDemo }) {
   if (filters.maxPriceCents !== undefined) { where.push(`${EFFECTIVE_PRICE} <= ?`); params.push(filters.maxPriceCents); }
   if (filters.search) {
     // nome do produto (modelo + cor), marca ou família (categoria)
-    const like = `%${escapeLike(filters.search)}%`;
-    where.push('(p.name ILIKE ? OR b.name ILIKE ? OR c.name ILIKE ?)');
+    const like = searchPattern(filters.search);
+    where.push(`(${['p.name', 'b.name', 'c.name'].map(searchSql).join(' OR ')})`);
     params.push(like, like, like);
   }
   if (filters.featured) where.push('p.is_featured = 1');
