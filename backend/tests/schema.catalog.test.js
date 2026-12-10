@@ -8,25 +8,26 @@ import { escapeLike } from '../src/utils/sql.js';
 await assertPoolIsTestDatabase(db);
 
 // Prova que o BANCO (e não só o código) impede dados inválidos. Roda só em charada_test.
-const CHECK = 3819, DUP = 1062, FK_PARENT = 1451;
+// Códigos SQLSTATE do Postgres. Em DELETE do pai, RESTRICT responde 23001 e NO ACTION 23503.
+const CHECK = '23514', DUP = '23505', FK_PARENT = ['23001', '23503'];
 const TAG = `zz_test_${process.pid}_${Date.now()}`;
 const created = { brand: 0, category: 0, products: [] };
 
-const fails = (promise, errno) => assert.rejects(promise, (err) => err.errno === errno);
+const fails = (promise, code) => assert.rejects(promise, (err) => [code].flat().includes(err.code));
 
 async function newProduct(suffix, extra = {}) {
   const row = { price_cents: 10000, status: 'active', ...extra };
-  const [r] = await db.query(
-    'INSERT INTO products (name, slug, brand_id, category_id, price_cents, promo_price_cents, status, is_demo) VALUES (?,?,?,?,?,?,?,1)',
+  const [[r]] = await db.query(
+    'INSERT INTO products (name, slug, brand_id, category_id, price_cents, promo_price_cents, status, is_demo) VALUES (?,?,?,?,?,?,?,1) RETURNING id',
     [`${TAG} ${suffix}`, `${TAG}-${suffix}`, created.brand, created.category, row.price_cents, row.promo_price_cents ?? null, row.status]
   );
-  created.products.push(r.insertId);
-  return r.insertId;
+  created.products.push(r.id);
+  return r.id;
 }
 
 before(async () => {
-  created.brand = (await db.query('INSERT INTO brands (name, slug, is_demo) VALUES (?,?,1)', [TAG, TAG]))[0].insertId;
-  created.category = (await db.query('INSERT INTO categories (name, slug, is_demo) VALUES (?,?,1)', [TAG, TAG]))[0].insertId;
+  created.brand = (await db.query('INSERT INTO brands (name, slug, is_demo) VALUES (?,?,1) RETURNING id', [TAG, TAG]))[0][0].id;
+  created.category = (await db.query('INSERT INTO categories (name, slug, is_demo) VALUES (?,?,1) RETURNING id', [TAG, TAG]))[0][0].id;
 });
 
 after(async () => {
@@ -35,9 +36,9 @@ after(async () => {
   try {
     const ids = created.products;
     if (ids.length > 0) {
-      await db.query('DELETE FROM product_variants WHERE product_id IN (?)', [ids]); // pertencem aos produtos acima
-      await db.query('DELETE FROM product_images WHERE product_id IN (?)', [ids]);
-      await db.query('DELETE FROM products WHERE id IN (?) AND slug LIKE ?', [ids, `${escapeLike(TAG)}%`]);
+      await db.query('DELETE FROM product_variants WHERE product_id = ANY(?)', [ids]); // pertencem aos produtos acima
+      await db.query('DELETE FROM product_images WHERE product_id = ANY(?)', [ids]);
+      await db.query('DELETE FROM products WHERE id = ANY(?) AND slug LIKE ?', [ids, `${escapeLike(TAG)}%`]);
     }
     if (created.category) await db.query('DELETE FROM categories WHERE id = ? AND name = ?', [created.category, TAG]);
     if (created.brand) await db.query('DELETE FROM brands WHERE id = ? AND name = ?', [created.brand, TAG]);
@@ -48,7 +49,7 @@ after(async () => {
 
 test('as migrações 002 e 003 criaram as tabelas', async () => {
   const [rows] = await db.query(
-    `SELECT table_name AS name FROM information_schema.tables WHERE table_schema = DATABASE()
+    `SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema()
      AND table_name IN ('brands','categories','products','product_images','product_variants','home_banners')`
   );
   assert.equal(rows.length, 6);
@@ -61,7 +62,7 @@ test('produto: preço zero e promoção >= preço são rejeitados', async () => 
 
 test('slug é único mesmo quando o produto original foi excluído logicamente', async () => {
   const id = await newProduct('dup');
-  await db.query('UPDATE products SET deleted_at = UTC_TIMESTAMP() WHERE id = ?', [id]);
+  await db.query('UPDATE products SET deleted_at = NOW() WHERE id = ?', [id]);
   await fails(newProduct('dup'), DUP);
 });
 

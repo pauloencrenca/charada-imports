@@ -5,12 +5,12 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { db } from '../src/config/db.js';
 import { createApp } from '../src/app.js';
-import { escapeLike } from '../src/utils/sql.js';
+import { escapeLike, insertSql } from '../src/utils/sql.js';
 import { hashPassword } from '../src/utils/password.js';
 
 await assertPoolIsTestDatabase(db);
 
-// Pedidos no painel contra o MySQL real (charada_test). Cria os pedidos direto no banco e limpa só o que criou.
+// Pedidos no painel contra o Postgres de testes (charada_test). Cria os pedidos direto no banco e limpa só o que criou.
 const app = createApp();
 const TAG = `zz-pedidos-${process.pid}-${Date.now()}`;
 const EMAIL = `${TAG}@teste.local`;
@@ -18,7 +18,7 @@ const PASSWORD = 'senha-muito-segura-1';
 const ids = { admin: null, brand: null, category: null, product: null, variant: null, customer: null, orders: [] };
 let cookie;
 
-const insert = async (table, row) => (await db.query(`INSERT INTO ${table} SET ?`, [row]))[0].insertId;
+const insert = async (table, row) => (await db.query(...insertSql(table, row)))[0][0].id;
 const get = (url) => request(app).get(url).set('Cookie', cookie);
 const patch = (url, body) => request(app).patch(url).set('Cookie', cookie).send(body);
 const variant = async () => (await db.query('SELECT stock_qty, reserved_qty FROM product_variants WHERE id = ?', [ids.variant]))[0][0];
@@ -55,9 +55,9 @@ before(async () => {
 after(async () => {
   try {
     if (ids.orders.length) {
-      await db.query('DELETE FROM order_status_history WHERE order_id IN (?)', [ids.orders]);
-      await db.query('DELETE FROM order_items WHERE order_id IN (?)', [ids.orders]);
-      await db.query('DELETE FROM orders WHERE id IN (?)', [ids.orders]);
+      await db.query('DELETE FROM order_status_history WHERE order_id = ANY(?)', [ids.orders]);
+      await db.query('DELETE FROM order_items WHERE order_id = ANY(?)', [ids.orders]);
+      await db.query('DELETE FROM orders WHERE id = ANY(?)', [ids.orders]);
     }
     await db.query('DELETE FROM customers WHERE id = ? AND email = ?', [ids.customer, EMAIL]);
     await db.query('DELETE FROM product_variants WHERE product_id = ?', [ids.product]);

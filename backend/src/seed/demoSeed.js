@@ -1,6 +1,6 @@
 // Seed de DEMONSTRAÇÃO (Etapa 2.2). Executado por scripts/seed-demo.js.
 // Regras:
-//  - A conexão vem SOMENTE de openGuardedSeedConnection (variáveis, argumentos e SELECT DATABASE()).
+//  - A conexão vem SOMENTE de openGuardedSeedConnection (variáveis, argumentos e SELECT current_database()).
 //  - Tudo é marcado com is_demo = 1 e tem nome com prefixo [DEMO] (variantes herdam do produto demo).
 //  - Idempotente: só insere o que falta; rodar de novo não duplica nem altera registros existentes.
 //  - Se um nome/slug de demonstração já pertencer a um registro REAL (is_demo = 0), aborta tudo
@@ -60,8 +60,8 @@ async function ensureDemoRow(conn, { label, find, insert }) {
     if (real) throw new Error(`Seed abortado: ${label} já existe como dado REAL (is_demo = 0). Nada foi gravado.`);
     return { id: rows[0].id, created: false };
   }
-  const [result] = await conn.query(insert.sql, insert.params);
-  return { id: result.insertId, created: true };
+  const [[row]] = await conn.query(`${insert.sql} RETURNING id`, insert.params);
+  return { id: row.id, created: true };
 }
 
 const SEED_LOCK = 'charada_demo_seed';
@@ -69,12 +69,12 @@ const SEED_LOCK = 'charada_demo_seed';
 // Insere os dados de demonstração usando uma conexão JÁ verificada. Tudo ou nada (transação).
 // O lock impede dois seeds simultâneos (home_banners não tem UNIQUE e poderia duplicar).
 export async function seedDemo(conn) {
-  const [[lock]] = await conn.query('SELECT GET_LOCK(?, 10) AS got', [SEED_LOCK]);
-  if (Number(lock?.got) !== 1) throw new Error('Outro seed de demonstração está em andamento. Nada foi gravado.');
+  const [[lock]] = await conn.query('SELECT pg_try_advisory_lock(hashtext(?)) AS got', [SEED_LOCK]);
+  if (lock?.got !== true) throw new Error('Outro seed de demonstração está em andamento. Nada foi gravado.');
   try {
     return await insertDemoData(conn);
   } finally {
-    await conn.query('SELECT RELEASE_LOCK(?)', [SEED_LOCK]).catch(() => {});
+    await conn.query('SELECT pg_advisory_unlock(hashtext(?))', [SEED_LOCK]).catch(() => {});
   }
 }
 

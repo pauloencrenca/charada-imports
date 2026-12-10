@@ -1,6 +1,7 @@
 // Acesso ao banco de carrinho, pedidos e pagamentos. Só SQL: as regras ficam em app/checkout.app.js.
 // `conn` é a conexão da transação (ou o pool `db` fora dela).
 import { db } from '../../config/db.js';
+import { insertSql } from '../../utils/sql.js';
 import { EFFECTIVE_PRICE, visibleWhere } from './catalog.repository.js';
 
 // Preço atual (com promoção) e disponibilidade das variantes. Com lock=true trava as variantes
@@ -11,7 +12,7 @@ export async function findVariantsForSale(conn, ids, { includeDemo, lock = false
             p.name, p.slug, ${EFFECTIVE_PRICE} AS unit_price_cents
      FROM product_variants v
      JOIN products p ON p.id = v.product_id JOIN brands b ON b.id = p.brand_id JOIN categories c ON c.id = p.category_id
-     WHERE v.id IN (?) AND v.active = 1 AND ${visibleWhere(includeDemo).join(' AND ')}
+     WHERE v.id = ANY(?) AND v.active = 1 AND ${visibleWhere(includeDemo).join(' AND ')}
      ORDER BY v.id ${lock ? 'FOR UPDATE OF v' : ''}`,
     [ids]
   );
@@ -30,12 +31,13 @@ export async function findOrderCodeByIdempotencyKey(key) {
 
 // Compra sem cadastro: o e-mail identifica o cliente; nome, documento e telefone ficam os mais recentes.
 export async function upsertCustomer(conn, c) {
-  const [r] = await conn.query(
+  const [[r]] = await conn.query(
     `INSERT INTO customers (email, name, cpf, phone) VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE name = VALUES(name), cpf = VALUES(cpf), phone = COALESCE(VALUES(phone), phone), id = LAST_INSERT_ID(id)`,
+     ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, cpf = EXCLUDED.cpf, phone = COALESCE(EXCLUDED.phone, customers.phone)
+     RETURNING id`,
     [c.email, c.name, c.cpf, c.phone ?? null]
   );
-  return r.insertId;
+  return r.id;
 }
 
 export const reserveVariant = (conn, variantId, qty) =>
@@ -48,15 +50,18 @@ export const sellVariant = (conn, variantId, qty) =>
   conn.query('UPDATE product_variants SET stock_qty = stock_qty - ? WHERE id = ?', [qty, variantId]);
 
 export async function insertOrder(conn, row) {
-  const [r] = await conn.query('INSERT INTO orders SET ?', [row]);
-  return r.insertId;
+  const [[r]] = await conn.query(...insertSql('orders', row));
+  return r.id;
 }
 
-export const insertOrderItems = (conn, orderId, lines) =>
-  conn.query(
-    `INSERT INTO order_items (order_id, product_id, variant_id, product_name, size, sku, unit_price_cents, quantity, line_total_cents) VALUES ?`,
-    [lines.map((l) => [orderId, l.productId, l.variantId, l.name, l.size, l.sku, l.unitPriceCents, l.quantity, l.lineTotalCents])]
+// Um INSERT de várias linhas: (?, ?, ...), (?, ?, ...). O carrinho tem poucos itens.
+export function insertOrderItems(conn, orderId, lines) {
+  const values = lines.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+  return conn.query(
+    `INSERT INTO order_items (order_id, product_id, variant_id, product_name, size, sku, unit_price_cents, quantity, line_total_cents) VALUES ${values}`,
+    lines.flatMap((l) => [orderId, l.productId, l.variantId, l.name, l.size, l.sku, l.unitPriceCents, l.quantity, l.lineTotalCents])
   );
+}
 
 export const insertStatusHistory = (conn, orderId, from, to, note) =>
   conn.query('INSERT INTO order_status_history (order_id, from_status, to_status, note) VALUES (?, ?, ?, ?)', [orderId, from, to, note]);
@@ -80,7 +85,7 @@ export async function lockOrderItems(conn, orderId) {
 
 export async function updateOrderStatus(conn, orderId, to) {
   const stamp = to === 'paid' ? 'paid_at' : ['canceled', 'expired'].includes(to) ? 'canceled_at' : null;
-  await conn.query(`UPDATE orders SET status = ?${stamp ? `, ${stamp} = UTC_TIMESTAMP()` : ''} WHERE id = ?`, [to, orderId]);
+  await conn.query(`UPDATE orders SET status = ?${stamp ? `, ${stamp} = NOW()` : ''} WHERE id = ?`, [to, orderId]);
 }
 
 export const upsertPayment = (conn, orderId, method, p) =>
@@ -88,7 +93,7 @@ export const upsertPayment = (conn, orderId, method, p) =>
     `INSERT INTO payments (order_id, provider, provider_payment_id, method, status, status_detail, amount_cents,
        installments, card_brand, card_last4, pix_qr_code, pix_qr_code_base64, pix_expires_at)
      VALUES (?, 'mercadopago', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE status = VALUES(status), status_detail = VALUES(status_detail)`,
+     ON CONFLICT (provider, provider_payment_id) DO UPDATE SET status = EXCLUDED.status, status_detail = EXCLUDED.status_detail`,
     [orderId, p.providerPaymentId, method, p.status, p.statusDetail, p.amountCents,
       p.installments ?? 1, p.cardBrand, p.cardLast4, p.pixQrCode, p.pixQrCodeBase64, p.pixExpiresAt]
   );
@@ -97,7 +102,7 @@ export async function findExpiredOrders(limit) {
   const [orders] = await db.query(
     `SELECT o.id, o.payment_method,
        (SELECT p.provider_payment_id FROM payments p WHERE p.order_id = o.id ORDER BY p.id DESC LIMIT 1) AS payment_id
-     FROM orders o WHERE o.status = 'pending_payment' AND o.reservation_expires_at < UTC_TIMESTAMP()
+     FROM orders o WHERE o.status = 'pending_payment' AND o.reservation_expires_at < NOW()
      ORDER BY o.id LIMIT ?`,
     [limit]
   );
@@ -118,6 +123,6 @@ export async function findOrderByCode(code) {
 }
 
 export const insertPaymentEvent = (provider, eventId, payload) =>
-  db.query('INSERT IGNORE INTO payment_events (provider, provider_event_id, payload) VALUES (?, ?, ?)', [provider, eventId, JSON.stringify(payload)]);
+  db.query('INSERT INTO payment_events (provider, provider_event_id, payload) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', [provider, eventId, JSON.stringify(payload)]);
 export const markPaymentEventProcessed = (provider, eventId) =>
-  db.query('UPDATE payment_events SET processed_at = UTC_TIMESTAMP() WHERE provider = ? AND provider_event_id = ?', [provider, eventId]);
+  db.query('UPDATE payment_events SET processed_at = NOW() WHERE provider = ? AND provider_event_id = ?', [provider, eventId]);

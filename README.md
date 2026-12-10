@@ -1,36 +1,33 @@
 # Charada Imports — Etapa 1 (base do projeto)
 
-Requisitos: **Node.js 26 LTS**, **MySQL 8**, VS Code. Todos os comandos são para **Windows PowerShell**, um por linha.
+Requisitos: **Node.js 26 LTS**, VS Code e o banco **Postgres no Supabase**. Todos os comandos são para **Windows PowerShell**, um por linha.
+Os testes automatizados sobem um Postgres em memória (PGlite): não precisa instalar banco nenhum no computador.
 
 ## 1. Conferir ferramentas
     node --version
     npm --version
-    mysql --version
-Se `mysql` não for reconhecido, use o caminho completo, por exemplo:
-`& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" --version`
 
-## 2. MySQL: criar os bancos e um usuário limitado
-São dois bancos separados: `charada_dev` (desenvolvimento) e `charada_test` (testes automatizados).
-Crie também um usuário que só enxerga esses dois bancos (mais seguro que usar o `root` no projeto).
-Troque `SUA_SENHA_FORTE` (evite os caracteres `$` e `'`):
-
-    mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS charada_dev CHARACTER SET utf8mb4; CREATE DATABASE IF NOT EXISTS charada_test CHARACTER SET utf8mb4;"
-    mysql -u root -p -e "CREATE USER IF NOT EXISTS 'charada'@'localhost' IDENTIFIED BY 'SUA_SENHA_FORTE'; GRANT ALL PRIVILEGES ON charada_dev.* TO 'charada'@'localhost'; GRANT ALL PRIVILEGES ON charada_test.* TO 'charada'@'localhost'; FLUSH PRIVILEGES;"
-Conferir:
-
-    mysql -u charada -p -e "SHOW DATABASES;"
+## 2. Banco: Supabase
+Os dados da loja ficam no Postgres do Supabase. No painel do projeto:
+- **Connect > Session pooler**: copie host, porta, usuário e banco para o `backend/.env.development` (passo 3).
+- **Project Settings > Database > SSL Configuration > Download certificate**: salve como `backend/supabase-ca.crt`
+  (o arquivo fica fora do Git; `DB_SSL_CA=supabase-ca.crt` liga a conexão criptografada).
+- Não use a API pública do Supabase (chave `anon`): a loja conecta direto no banco e as tabelas têm RLS ligado sem
+  política nenhuma (migração 006), então a API pública não lê nem grava nada.
 
 ## 3. Backend (terminal 1)
     cd backend
     npm install
     Copy-Item .env.example .env.development
     Copy-Item .env.test.example .env.test
-Edite os dois arquivos (`code .env.development`, `code .env.test`): `DB_USER=charada` e `DB_PASSWORD=` a senha do passo 2.
-O `.env.test` deve usar `DB_NAME=charada_test` e o `.env.development`, `DB_NAME=charada_dev`.
+Edite o `.env.development` (`code .env.development`) com os dados do passo 2. O `.env.test` já vem pronto (banco em memória).
 
-    npm run migrate
     npm test
+    npm run backup
+    npm run migrate
     npm run dev
+
+`npm run migrate` só é preciso quando entra uma migração nova; ele faz backup antes (veja "Backup, verificação e recuperação").
 
 ## 4. Frontend (terminal 2)
     cd frontend
@@ -41,7 +38,8 @@ O `.env.test` deve usar `DB_NAME=charada_test` e o `.env.development`, `DB_NAME=
 ## Atalho: tudo com um comando (na raiz do projeto)
     npm run dev
 Instala as dependências que faltarem e sobe API (3001) e site (3000) juntos, com `[backend]`/`[frontend]` no início de cada linha.
-Precisa do `backend/.env.development` (passo 3) e do MySQL ligado; sem eles o site abre, mas sem produtos. Ctrl+C encerra os dois.
+Precisa do `backend/.env.development` (passo 3); sem ele o site abre, mas sem produtos. Ctrl+C encerra os dois.
+Não aplica migrações sozinho: se o `/status` mostrar migração pendente, rode `npm run migrate` dentro de `backend`.
 
 ## 5. Verificação
     curl.exe -i http://localhost:3001/api/health
@@ -55,21 +53,21 @@ e falha se houver divergência) em outro computador, na CI e na hospedagem. O `.
 serem gravados com versão exata. Atualizar versões é uma decisão consciente: `npm update` e depois rodar os testes.
 
 ## Segurança dos ambientes
-- `npm test` só roda com `APP_ENV=test`, banco terminado em `_test` e MySQL local; qualquer outra combinação aborta.
-- `npm run migrate` só roda com `APP_ENV=development`; `migrate:test` só com `test`; `migrate:prod` só com `production`
+- `npm test` só roda com `APP_ENV=test`, banco `charada_test` local (o Postgres em memória); qualquer outra combinação aborta.
+- `npm run migrate` só roda com `APP_ENV=development`; `migrate:prod` só com `production`
   (cada script declara `--expect=` e recusa se o ambiente carregado for outro).
 - O script de migração não cria bancos nem apaga nada.
 - Produção não usa arquivo `.env`: as variáveis ficam na hospedagem (veja `.env.example` para a lista).
 
 | Ambiente | Banco | Configuração |
 |---|---|---|
-| Desenvolvimento | charada_dev | `backend/.env.development` |
-| Testes | charada_test | `backend/.env.test` |
+| Desenvolvimento | Supabase (`postgres`) | `backend/.env.development` |
+| Testes | charada_test (em memória, apagado no fim) | `backend/.env.test` |
 | Produção | definido na hospedagem | variáveis de ambiente da plataforma |
 
 ## Problemas comuns
-- `Access denied`: usuário/senha do `.env` não conferem com o passo 2.
-- `O banco "..." não existe`: faltou o passo 2.
+- `password authentication failed`: usuário/senha do `.env` não conferem com o Supabase (o usuário do pooler é `postgres.<projeto>`).
+- `self-signed certificate` ou erro de SSL: falta o `supabase-ca.crt` ou o `DB_SSL_CA` aponta para o lugar errado.
 - `A porta 3001 já está em uso`: feche o outro processo ou mude `PORT`.
 
 ---
@@ -77,7 +75,7 @@ serem gravados com versão exata. Atualizar versões é uma decisão consciente:
 # Etapa 2 · Parte 2.1 — Fundação do catálogo
 
 Novas migrações: `002_catalogo.sql` e `003_home_banners.sql` (a 001 não muda).
-Depois de atualizar os arquivos, o `/api/health/ready` do `charada_dev` responde **503** até você aplicar as migrações:
+Depois de atualizar os arquivos, o `/api/health/ready` responde **503** até você aplicar as migrações:
 
     cd backend
     npm run migrate
@@ -89,16 +87,16 @@ Depois de atualizar os arquivos, o `/api/health/ready` do `charada_dev` responde
 - **Slug** é único para sempre: produtos excluídos logicamente continuam ocupando o slug. Gerado por `generateUniqueSlug`.
 - **Imagens** (Cloudinary): `public_id`, `url` e **texto alternativo obrigatório**; sem foto, a API indica imagem substituta.
 - **Dados de demonstração** são marcados com `is_demo = 1` (e prefixo `[DEMO]` no nome); nunca se misturam com produtos reais.
-- O script de seed (Parte 2.2) só roda em `development`, banco `*_dev`, MySQL local e com `--confirm=<banco>`.
+- O script de seed (Parte 2.2) só roda em `development`, banco `*_dev` local e com `--confirm=<banco>`.
 
 ## Segurança dos testes de banco (revisão da Parte 2.1)
-- `tests/helpers/require-test-env.js` exige `APP_ENV=test`, `DB_NAME` exatamente `charada_test`, MySQL local e
-  confere `SELECT DATABASE()` numa conexão real. Qualquer divergência (inclusive `nexus` ou `charada_dev`) aborta
+- `tests/helpers/require-test-env.js` exige `APP_ENV=test`, `DB_NAME` exatamente `charada_test`, banco local e
+  confere `SELECT current_database()` numa conexão real. Qualquer divergência (inclusive `nexus` ou `charada_dev`) aborta
   o arquivo antes de executar qualquer teste.
 - Testes que escrevem (`schema.catalog`, `transaction.db`) conferem também o banco do pool com `assertPoolIsTestDatabase`.
 - A limpeza remove só os registros criados pelo próprio teste (por id e prefixo único); não há `TRUNCATE` nem `DELETE` sem `WHERE`.
 - O seed (Parte 2.2) obtém conexão apenas por `openGuardedSeedConnection`, que confere variáveis, argumentos e
-  `SELECT DATABASE()` antes de qualquer escrita.
+  `SELECT current_database()` antes de qualquer escrita.
 
 ---
 
@@ -112,9 +110,9 @@ Com as migrações aplicadas no `charada_dev`:
 - Insere marcas, categorias, produtos (com tamanhos/estoque) e banners, todos com `is_demo = 1` e prefixo `[DEMO]`.
 - **Idempotente**: só insere o que falta; rodar de novo não duplica nem altera nada. Não apaga nem atualiza registros.
 - Se um nome/slug/SKU de demonstração já existir como dado **real**, o seed aborta e desfaz tudo (transação).
-- Dois seeds ao mesmo tempo não rodam: o segundo é recusado (lock `charada_demo_seed` do MySQL).
-- Recusa sem conectar fora de `development`, com banco que não termine em `_dev`, MySQL remoto ou sem `--confirm`;
-  depois de conectar, recusa se `SELECT DATABASE()` não bater com `DB_NAME`.
+- Dois seeds ao mesmo tempo não rodam: o segundo é recusado (lock `charada_demo_seed` do Postgres).
+- Recusa sem conectar fora de `development`, com banco que não termine em `_dev`, banco remoto ou sem `--confirm`;
+  depois de conectar, recusa se `SELECT current_database()` não bater com `DB_NAME`.
 - Banners e produtos de demonstração não têm imagem: o site usa a imagem substituta.
 
 ---
@@ -136,7 +134,7 @@ Páginas: `/` (banners, categorias, destaques, novidades), `/produtos`, `/catego
 
 # Etapa 4 — Painel de gestão (`/admin`)
 
-Nova migração: `004_admin_sessions.sql` (sessões de login). Aplique com `npm run migrate` e `npm run migrate:test`.
+Nova migração: `004_admin_sessions.sql` (sessões de login). Aplique com `npm run migrate`.
 
 ## Criar a conta de admin
     cd backend
@@ -178,7 +176,7 @@ Variáveis novas no `.env.development` e no `.env.test` (copie do `.env.example`
 
 Configure o CEP de origem (e, se quiser, o máximo de parcelas sem juros; padrão 3):
 
-    mysql -u charada -p charada_dev -e "INSERT INTO store_settings (setting_key, setting_value) VALUES ('origin_cep','01001000'), ('card_max_installments','3') ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);"
+Edite os valores em `database/dml/001_configuracoes_loja.sql` e rode o arquivo no **SQL Editor** do Supabase.
 
 ## Rotas
 | Método | Rota | Para quê |
@@ -243,14 +241,12 @@ Novo recurso? Crie um arquivo em cada camada que ele usar, seguindo os nomes aci
 | Pasta | Tipo | Como roda |
 |---|---|---|
 | `ddl/` | **DDL**: `CREATE`, `ALTER`. Numeradas (`007_...sql`) e nunca editadas depois de aplicadas. `DROP`/`TRUNCATE`/`DELETE`/`UPDATE`/`RENAME`/`REPLACE` são bloqueados (veja abaixo). | `npm run migrate` (automático, uma vez cada, com backup antes) |
-| `dml/` | **DML** de manutenção: `INSERT`/`UPDATE`/`DELETE` que rodam uma vez quando precisar (configurações, limpeza, remover demo). | à mão: `mysql -u charada -p charada_dev < database/dml/001_configuracoes_loja.sql` |
+| `dml/` | **DML** de manutenção: `INSERT`/`UPDATE`/`DELETE` que rodam uma vez quando precisar (configurações, limpeza, remover demo). | à mão, no **SQL Editor** do Supabase (cole o arquivo), depois de `npm run backup` |
 | `procedures/` | **Objetos**: functions e procedures (`fn_validacao_cpf_cnpj`, `sp_pedido_consultar`, `sp_store_setting_salvar`, `sp_admin_sessoes_limpar`). | `npm run db:procedures` (dentro de `backend`) |
 
-O MySQL 8 só deixa um usuário comum criar FUNCTION se você liberar uma vez, como root:
+Exemplos: `SELECT fn_validacao_cpf_cnpj('12.ABC.345/01DE-35');` → `CNPJ` · `SELECT jsonb_pretty(sp_pedido_consultar('CH-7K2Q9MXA'));` · `CALL sp_store_setting_salvar('origin_cep', '01001000');`
 
-    mysql -u root -p -e "SET GLOBAL log_bin_trust_function_creators = 1;"
-
-Exemplos: `SELECT fn_validacao_cpf_cnpj('12.ABC.345/01DE-35');` → `CNPJ` · `CALL sp_pedido_consultar('CH-7K2Q9MXA');`
+As functions só podem ser executadas pelo dono do banco: a API pública do Supabase não consegue chamá-las.
 
 ## Backup, verificação e recuperação
 Comandos (dentro de `backend`; os `:prod` usam as variáveis de produção já carregadas):
@@ -258,20 +254,20 @@ Comandos (dentro de `backend`; os `:prod` usam as variáveis de produção já c
     npm run backup          # SÓ LEITURA: grava backups/<banco>-<data>-manual.sql com todos os dados
     npm run db:check        # SÓ LEITURA: contagens + órfãos, duplicidades, preços e estoque (código 1 se houver problema)
 
-Proteções do `npm run migrate` (também roda sozinho no `npm run dev` da raiz):
-- confere no servidor (`SELECT DATABASE()`) que está no banco de `DB_NAME`;
-- recusa migração pendente com `DROP`, `TRUNCATE`, `DELETE`, `UPDATE`, `RENAME` ou `REPLACE` (comentários e `ON DELETE` não contam).
+Proteções do `npm run migrate`:
+- confere no servidor (`SELECT current_database()`) que está no banco de `DB_NAME`;
+- recusa migração pendente com `DROP`, `TRUNCATE`, `DELETE`, `UPDATE`, `RENAME` ou `REPLACE` (comentários, `ON DELETE` e gatilhos `BEFORE UPDATE` não contam).
   Para aplicar uma assim, confira o arquivo e autorize **só ele**: `npm run migrate -- --allow-destructive=008_exemplo.sql`;
 - fora dos testes, grava `backups/<banco>-<data>-antes-da-migracao.sql` antes de aplicar; se o backup falhar, nada é aplicado.
 
-O MySQL não desfaz `CREATE`/`ALTER` se um arquivo falhar no meio: o backup é o ponto de volta.
+Cada arquivo roda numa transação: se falhar no meio, o Postgres desfaz tudo daquele arquivo. O backup é o ponto de volta para o resto.
 A pasta `backups/` fica fora do Git (tem dados de clientes): copie os arquivos para outro lugar (pendrive, nuvem) de vez em quando.
 
 Recuperar (só com o banco atual guardado e decisão tomada; **nunca por cima do banco em uso**):
 1. `npm run backup` do banco atual, mesmo que esteja com problema.
-2. Crie um banco novo e vazio (ex.: `charada_restaurado`) e dê permissão ao usuário `charada` (seção 2).
+2. Crie um projeto (ou banco) novo e vazio no Supabase.
 3. Aponte `DB_NAME` para ele e rode `npm run migrate` (cria as tabelas).
-4. `mysql -u charada -p charada_restaurado < ..ackups<arquivo>.sql` e depois `npm run db:check`.
+4. Rode o arquivo de `backups/` no SQL Editor desse banco novo (ou `psql "<url do banco novo>" -f <arquivo>.sql`) e depois `npm run db:check`.
 5. Conferiu? Só então troque o `DB_NAME` da aplicação para o banco restaurado.
 
 Os scripts de `database/dml/` alteram dados: rode `npm run backup` antes de cada um.
@@ -281,7 +277,7 @@ Os scripts de `database/dml/` alteram dados: rode `npm run backup` antes de cada
 - **CPF ou CNPJ** (`validacaoCpfCnpj`): até 11 caracteres é CPF e **só aceita números**; 14 caracteres é CNPJ, que pode ter **letras e números** (CNPJ alfanumérico da Receita). Dígitos verificadores conferidos.
 - **Celular (opcional)**: se preenchido, só números, com DDD (10 ou 11 dígitos).
 - **Número do endereço**: só números (aceita uma letra no fim, ex. `12A`, ou `S/N`).
-- Migração `006_cpf_cnpj.sql`: a coluna do documento do cliente passa a caber CNPJ (14).
+- Migração `007_cpf_cnpj.sql`: a coluna do documento do cliente passa a caber CNPJ (14).
 
 ## Frontend: Bootstrap
 O Bootstrap 5 é carregado **numa camada CSS** (`@import ... layer(bootstrap)` no topo de `app/globals.css`): qualquer regra da loja

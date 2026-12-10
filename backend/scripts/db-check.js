@@ -1,6 +1,5 @@
 // Verificação de integridade SOMENTE LEITURA (transação READ ONLY): órfãos, duplicidades, preços e estoque.
 // Uso: npm run db:check  |  npm run db:check:prod. Sai com código 1 se encontrar problema.
-import mysql from 'mysql2/promise';
 import { env } from '../src/config/env.js';
 
 const CHECKS = {
@@ -17,11 +16,11 @@ const CHECKS = {
 };
 const COUNTS = ['brands', 'categories', 'products', 'product_variants', 'product_images', 'home_banners', 'orders', 'customers', 'admin_users'];
 
-const conn = await mysql.createConnection({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME });
+const conn = await connectDb(dbConfig);
 let problems = 0;
 try {
   await conn.query('START TRANSACTION READ ONLY');
-  const [[{ name }]] = await conn.query('SELECT DATABASE() AS name');
+  const [[{ name }]] = await conn.query('SELECT current_database() AS name');
   console.log(`Banco conectado: ${name} em ${env.DB_HOST}`);
   const counts = {};
   for (const t of COUNTS) [[{ n: counts[t] }]] = await conn.query(`SELECT COUNT(*) n FROM ${t}`);

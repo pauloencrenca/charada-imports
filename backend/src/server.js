@@ -7,13 +7,13 @@ import { createLifecycle } from './lifecycle.js';
 import { expireOrders } from './app/checkout.app.js';
 
 async function start() {
-  // 1) Falhar rápido e com mensagem clara se o MySQL não responde
+  // 1) Falhar rápido e com mensagem clara se o banco não responde
   try {
     await db.query('SELECT 1');
   } catch (err) {
     console.error(
-      `Não foi possível conectar ao MySQL em ${env.DB_HOST}:${env.DB_PORT} (${err.code ?? err.message}). ` +
-        'Verifique se o MySQL está ativo e se usuário/senha do arquivo .env estão corretos.'
+      `Não foi possível conectar ao banco em ${env.DB_HOST}:${env.DB_PORT} (${err.code ?? err.message}). ` +
+        'Verifique se o banco está ativo e se usuário/senha do arquivo .env estão corretos.'
     );
     await db.end().catch(() => {});
     process.exit(1);

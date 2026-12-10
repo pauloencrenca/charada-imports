@@ -8,7 +8,7 @@ export async function findAdminOrders({ status, q, page, pageSize }) {
   if (status) { where.push('o.status = ?'); params.push(status); }
   if (q) {
     const like = `%${escapeLike(q)}%`;
-    where.push('(o.code LIKE ? OR c.name LIKE ? OR c.email LIKE ? OR o.recipient_name LIKE ?)');
+    where.push('(o.code ILIKE ? OR c.name ILIKE ? OR c.email ILIKE ? OR o.recipient_name ILIKE ?)');
     params.push(like, like, like, like);
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';

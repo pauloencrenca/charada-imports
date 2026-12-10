@@ -2,16 +2,18 @@
 // (melhor falhar logo do que rodar com configuração errada).
 // Em desenvolvimento/teste os valores vêm do arquivo .env.* (flag --env-file do Node).
 // Em produção vêm das variáveis configuradas na hospedagem: não existe arquivo .env no servidor.
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
 const schema = z.object({
   APP_ENV: z.enum(['development', 'test', 'production']),
   PORT: z.coerce.number().int().min(0).max(65535).default(3001), // 0 = porta livre aleatória (usado em testes)
   DB_HOST: z.string().min(1),
-  DB_PORT: z.coerce.number().int().default(3306),
+  DB_PORT: z.coerce.number().int().default(5432),
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string(),
   DB_NAME: z.string().regex(/^[A-Za-z0-9_]+$/, 'use só letras, números e _'),
+  DB_SSL_CA: z.string().optional(), // caminho do certificado (ca.pem) do banco na nuvem; sem ele = sem SSL (banco local)
   SITE_URL: z.string().min(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
@@ -39,6 +41,10 @@ if (!result.success) {
 }
 
 export const env = result.data;
+
+// Bancos na nuvem (ex.: Aiven) exigem conexão criptografada, validada com o certificado do provedor.
+// shortcut: lê o ca.pem de um arquivo; se a hospedagem de produção não aceitar arquivos, aceitar o conteúdo do PEM na variável.
+export const dbSsl = env.DB_SSL_CA ? { ca: readFileSync(env.DB_SSL_CA, 'utf8') } : undefined;
 
 // Travas de segurança contra misturar ambientes (evita apagar/alterar dados reais por engano)
 if (env.APP_ENV === 'test' && !env.DB_NAME.endsWith('_test')) {

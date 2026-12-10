@@ -1,7 +1,7 @@
 // Acesso ao banco do painel (marcas, categorias, produtos, tamanhos e fotos). Só SQL: regras em app/admin.app.js.
 // `conn` é a conexão da transação; as consultas soltas usam o pool `db`.
 import { db } from '../../config/db.js';
-import { escapeLike } from '../../utils/sql.js';
+import { escapeLike, insertSql, setSql } from '../../utils/sql.js';
 
 // Tabelas fixas do código (nunca texto do usuário).
 const LOOKUP_TABLES = { brand: 'brands', category: 'categories' };
@@ -18,14 +18,14 @@ export async function lookupSlugExists(conn, kind, slug) {
 }
 
 export async function insertLookup(conn, kind, name, slug) {
-  const [r] = await conn.query(`INSERT INTO ${LOOKUP_TABLES[kind]} (name, slug) VALUES (?, ?)`, [name, slug]);
-  return r.insertId;
+  const [[r]] = await conn.query(`INSERT INTO ${LOOKUP_TABLES[kind]} (name, slug) VALUES (?, ?) RETURNING id`, [name, slug]);
+  return r.id;
 }
 
 export async function findAdminProducts({ q, page, pageSize }) {
   const where = ['p.deleted_at IS NULL'];
   const params = [];
-  if (q) { where.push('(p.name LIKE ? OR p.slug LIKE ?)'); params.push(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`); }
+  if (q) { where.push('(p.name ILIKE ? OR p.slug ILIKE ?)'); params.push(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`); }
   const whereSql = `WHERE ${where.join(' AND ')}`;
   const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM products p ${whereSql}`, params);
   const [rows] = await db.query(
@@ -58,8 +58,8 @@ export async function productSlugExists(conn, slug) {
 }
 
 export async function insertProduct(conn, row) {
-  const [r] = await conn.query('INSERT INTO products SET ?', [row]);
-  return r.insertId;
+  const [[r]] = await conn.query(...insertSql('products', row));
+  return r.id;
 }
 
 // columns: nomes fixos do código (productColumns), nunca texto do usuário.
@@ -68,7 +68,7 @@ export async function lockProductColumns(conn, id, columns) {
   return row ?? null;
 }
 
-export const updateProduct = (conn, id, row) => conn.query('UPDATE products SET ? WHERE id = ?', [row, id]);
+export const updateProduct = (conn, id, row) => conn.query(`UPDATE products SET ${setSql(row)} WHERE id = ?`, [...Object.values(row), id]);
 
 export async function lockProduct(conn, id) {
   const [[p]] = await conn.query('SELECT id FROM products WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [id]);
@@ -76,8 +76,8 @@ export async function lockProduct(conn, id) {
 }
 
 export async function insertVariant(conn, productId, { size, sku, stockQty }) {
-  const [r] = await conn.query('INSERT INTO product_variants (product_id, size, sku, stock_qty) VALUES (?, ?, ?, ?)', [productId, size, sku ?? null, stockQty]);
-  return r.insertId;
+  const [[r]] = await conn.query('INSERT INTO product_variants (product_id, size, sku, stock_qty) VALUES (?, ?, ?, ?) RETURNING id', [productId, size, sku ?? null, stockQty]);
+  return r.id;
 }
 
 export async function lockVariant(conn, id) {
@@ -85,11 +85,11 @@ export async function lockVariant(conn, id) {
   return v ?? null;
 }
 
-export const updateVariant = (conn, id, row) => conn.query('UPDATE product_variants SET ? WHERE id = ?', [row, id]);
+export const updateVariant = (conn, id, row) => conn.query(`UPDATE product_variants SET ${setSql(row)} WHERE id = ?`, [...Object.values(row), id]);
 
 export async function insertImage(conn, row) {
-  const [r] = await conn.query('INSERT INTO product_images SET ?', [row]);
-  return r.insertId;
+  const [[r]] = await conn.query(...insertSql('product_images', row));
+  return r.id;
 }
 
 export async function lockImage(conn, id) {
@@ -97,7 +97,7 @@ export async function lockImage(conn, id) {
   return img ?? null;
 }
 
-export const updateImage = (conn, id, row) => conn.query('UPDATE product_images SET ? WHERE id = ?', [row, id]);
+export const updateImage = (conn, id, row) => conn.query(`UPDATE product_images SET ${setSql(row)} WHERE id = ?`, [...Object.values(row), id]);
 export const deleteImage = (conn, id) => conn.query('DELETE FROM product_images WHERE id = ?', [id]);
 
 // Importação de fotos por pasta

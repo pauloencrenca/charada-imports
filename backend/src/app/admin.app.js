@@ -4,7 +4,7 @@ import { db } from '../config/db.js';
 import { AppError } from '../utils/AppError.js';
 import { withTransaction } from '../utils/transaction.js';
 import { generateUniqueSlug } from '../utils/slug.js';
-import { isDuplicateKeyError } from '../utils/sql.js';
+import { isDuplicateKeyError, isForeignKeyError } from '../utils/sql.js';
 import * as repo from '../domain/repository/admin.repository.js';
 import { recordAudit, diffFields } from './audit.app.js';
 import { isOwnImage, destroyImage } from '../domain/externalProxy/cloudinary.proxy.js';
@@ -30,7 +30,7 @@ const productColumns = (d) => ({
 // Erros do banco que o usuário consegue corrigir viram 400/409 com mensagem clara.
 function friendlyDbError(err, duplicateMessage) {
   if (isDuplicateKeyError(err)) return AppError.conflict(duplicateMessage);
-  if (err?.errno === 1452 || err?.code === 'ER_NO_REFERENCED_ROW_2') return AppError.badRequest('Marca ou categoria inexistente');
+  if (isForeignKeyError(err)) return AppError.badRequest('Marca ou categoria inexistente');
   return err;
 }
 

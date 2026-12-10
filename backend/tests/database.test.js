@@ -8,7 +8,7 @@ after(() => db.end());
 test('migração 001 criou as tabelas base', async () => {
   const [rows] = await db.query(
     `SELECT table_name AS name FROM information_schema.tables
-     WHERE table_schema = DATABASE() AND table_name IN ('store_settings','admin_users','audit_logs','schema_migrations')`
+     WHERE table_schema = current_schema() AND table_name IN ('store_settings','admin_users','audit_logs','schema_migrations')`
   );
   assert.equal(rows.length, 4);
 });

@@ -13,23 +13,21 @@ for (const dir of ['backend', 'frontend']) {
     if (spawnSync('npm', ['install'], { cwd: dir, shell: true, stdio: 'inherit' }).status !== 0) process.exit(1);
   }
 }
-// O .env do site só tem endereços públicos: dá para copiar sozinho. O do backend tem senha do MySQL: precisa ser editado.
+// O .env do site só tem endereços públicos: dá para copiar sozinho. O do backend tem a senha do banco: precisa ser editado.
 if (!existsSync('frontend/.env.local')) copyFileSync('frontend/.env.example', 'frontend/.env.local');
 if (!existsSync('backend/.env.development')) {
   console.error('[backend] falta backend/.env.development: copie backend/.env.example e preencha DB_USER/DB_PASSWORD (README, passo 3).');
 }
 
-// Aplica migrações novas do banco (só as que faltam; nunca apaga nada). Sem MySQL, o site sobe mesmo assim.
-if (existsSync('backend/.env.development')) {
-  spawnSync('npm', ['run', 'migrate'], { cwd: 'backend', shell: true, stdio: 'inherit' });
-}
+// Não migra sozinho: o banco de desenvolvimento é o Supabase com os dados reais. Migração pendente aparece em /status;
+// aplique de propósito com `npm run migrate` dentro de backend (ele faz backup antes).
 
 const children = ['backend', 'frontend'].map((dir) => {
   const child = run(dir, ['run', 'dev'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const prefix = (chunk) => chunk.toString().replace(/^(?=.)/gm, `[${dir}] `);
   child.stdout.on('data', (c) => process.stdout.write(prefix(c)));
   child.stderr.on('data', (c) => process.stderr.write(prefix(c)));
-  // Se a API cair (ex.: MySQL desligado), o site continua no ar mostrando a vitrine sem produtos.
+  // Se a API cair (ex.: banco fora do ar), o site continua no ar mostrando a vitrine sem produtos.
   child.on('exit', (code) => console.log(`[${dir}] encerrado (código ${code})`));
   return child;
 });

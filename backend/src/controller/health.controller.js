@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { db } from '../config/db.js';
 import { logger } from '../config/logger.js';
+import { isMissingTableError } from '../utils/sql.js';
 import { loadMigrationFiles, diffMigrations } from '../config/migrations.js';
 
 const router = Router();
@@ -20,7 +21,7 @@ router.get('/ready', async (req, res) => {
     try {
       [applied] = await db.query('SELECT name, checksum FROM schema_migrations');
     } catch (err) {
-      if (err.code !== 'ER_NO_SUCH_TABLE') throw err; // tabela ausente = nenhuma migração aplicada ainda
+      if (!isMissingTableError(err)) throw err; // tabela ausente = nenhuma migração aplicada ainda
     }
 
     const { pending, changed } = diffMigrations(required, applied);

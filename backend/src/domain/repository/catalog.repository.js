@@ -6,8 +6,8 @@ import { escapeLike } from '../../utils/sql.js';
 
 // Promoção vale só dentro das datas (NULL = sem limite). Datas gravadas em UTC.
 const SALE_ACTIVE = `p.promo_price_cents IS NOT NULL
-  AND (p.promo_starts_at IS NULL OR p.promo_starts_at <= UTC_TIMESTAMP())
-  AND (p.promo_ends_at IS NULL OR p.promo_ends_at > UTC_TIMESTAMP())`;
+  AND (p.promo_starts_at IS NULL OR p.promo_starts_at <= NOW())
+  AND (p.promo_ends_at IS NULL OR p.promo_ends_at > NOW())`;
 export const EFFECTIVE_PRICE = `(CASE WHEN ${SALE_ACTIVE} THEN p.promo_price_cents ELSE p.price_cents END)`;
 
 const FROM = 'FROM products p JOIN brands b ON b.id = p.brand_id JOIN categories c ON c.id = p.category_id';
@@ -32,10 +32,10 @@ export function visibleWhere(includeDemo) {
 // Imagens e tamanhos de vários produtos em 2 consultas (sem uma consulta por produto).
 export async function findImagesAndVariants(ids) {
   const [images] = await db.query(
-    'SELECT product_id, url, alt_text FROM product_images WHERE product_id IN (?) ORDER BY product_id, position, id', [ids]
+    'SELECT product_id, url, alt_text FROM product_images WHERE product_id = ANY(?) ORDER BY product_id, position, id', [ids]
   );
   const [variants] = await db.query(
-    'SELECT id, product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id IN (?) AND active = 1 ORDER BY product_id, size', [ids]
+    'SELECT id, product_id, size, stock_qty, reserved_qty FROM product_variants WHERE product_id = ANY(?) AND active = 1 ORDER BY product_id, size', [ids]
   );
   return { images, variants };
 }
@@ -55,7 +55,7 @@ export async function findProducts(filters, { includeDemo }) {
   if (filters.search) {
     // nome do produto (modelo + cor), marca ou família (categoria)
     const like = `%${escapeLike(filters.search)}%`;
-    where.push('(p.name LIKE ? OR b.name LIKE ? OR c.name LIKE ?)');
+    where.push('(p.name ILIKE ? OR b.name ILIKE ? OR c.name ILIKE ?)');
     params.push(like, like, like);
   }
   if (filters.featured) where.push('p.is_featured = 1');
@@ -105,7 +105,7 @@ export async function findBrands() {
 
 // Banners da home: ativos e dentro das datas (NULL = sem limite). Datas em UTC.
 export async function findBanners({ includeDemo }) {
-  const where = ['active = 1', '(starts_at IS NULL OR starts_at <= UTC_TIMESTAMP())', '(ends_at IS NULL OR ends_at > UTC_TIMESTAMP())'];
+  const where = ['active = 1', '(starts_at IS NULL OR starts_at <= NOW())', '(ends_at IS NULL OR ends_at > NOW())'];
   if (!includeDemo) where.push('is_demo = 0');
   const [rows] = await db.query(
     `SELECT title, subtitle, cta_label, cta_url, image_url, image_alt FROM home_banners
